@@ -1807,25 +1807,21 @@
         ];
 
         var rawFeedings = [
-          // 2026-12-10
           ['2026-12-10', '14:00', 70, 0, 0, 0],
           ['2026-12-10', '17:00', 70, 0, 0, 0],
           ['2026-12-10', '20:00', 65, 0, 0, 0],
           ['2026-12-10', '23:00', 80, 0, 0, 0],
-          // 2026-12-11
           ['2026-12-11', '05:30', 80, 0, 0, 0],
           ['2026-12-11', '10:00', 50, 0, 0, 0],
           ['2026-12-11', '13:15', 90, 0, 0, 0],
           ['2026-12-11', '16:14', 40, 0, 0, 0],
           ['2026-12-11', '19:15', 90, 0, 0, 0],
           ['2026-12-11', '23:30', 90, 0, 0, 0],
-          // 2026-12-12
           ['2026-12-12', '01:45', 50, 0, 0, 0],
           ['2026-12-12', '09:00', 65, 0, 0, 0],
           ['2026-12-12', '12:45', 90, 0, 0, 0],
           ['2026-12-12', '15:45', 65, 0, 0, 0],
           ['2026-12-12', '20:15', 80, 0, 0, 0],
-          // 2026-12-13
           ['2026-12-13', '00:00', 80, 0, 0, 0],
           ['2026-12-13', '01:30', 30, 0, 0, 0],
           ['2026-12-13', '05:45', 90, 0, 0, 0],
@@ -1833,7 +1829,6 @@
           ['2026-12-13', '13:00', 60, 0, 0, 0],
           ['2026-12-13', '16:45', 90, 0, 0, 0],
           ['2026-12-13', '20:45', 60, 0, 0, 0],
-          // 2026-12-14
           ['2026-12-14', '00:45', 90, 1, 1, 0],
           ['2026-12-14', '05:45', 70, 0, 1, 0],
           ['2026-12-14', '10:15', 90, 0, 0, 0],
@@ -1843,7 +1838,6 @@
           ['2026-12-14', '15:45', 35, 0, 0, 0],
           ['2026-12-14', '18:45', 60, 0, 0, 0],
           ['2026-12-14', '21:45', 90, 0, 1, 0],
-          // 2026-12-15
           ['2026-12-15', '00:45', 60, 0, 0, 0],
           ['2026-12-15', '03:45', 70, 0, 0, 0],
           ['2026-12-15', '08:30', 70, 1, 0, 0],
@@ -1851,7 +1845,6 @@
           ['2026-12-15', '16:00', 75, 0, 0, 0],
           ['2026-12-15', '19:30', 80, 0, 1, 0],
           ['2026-12-15', '23:15', 80, 0, 0, 0],
-          // 2026-12-16
           ['2026-12-16', '03:15', 60, 0, 1, 0],
           ['2026-12-16', '07:15', 90, 0, 0, 0],
           ['2026-12-16', '12:00', 85, 0, 0, 0],
@@ -1859,7 +1852,6 @@
           ['2026-12-16', '16:30', 65, 0, 0, 0],
           ['2026-12-16', '19:45', 80, 0, 0, 0],
           ['2026-12-16', '23:00', 50, 0, 0, 0],
-          // 2026-12-17
           ['2026-12-17', '00:15', 40, 0, 0, 0],
           ['2026-12-17', '03:15', 65, 0, 0, 0],
           ['2026-12-17', '08:15', 70, 0, 0, 0],
@@ -2945,6 +2937,10 @@
           if (!ensureCloudReadyForWrite()) return;
 
           var ml = isOnly ? 0 : Math.max(0, Math.round(Number(document.getElementById('feedMlInput').value) || 0));
+          if (!isOnly && (Number.isNaN(ml) || ml < 0 || ml > 500)) {
+            setFormError('Vul een geldige hoeveelheid in tussen 0 en 500 ml.');
+            return;
+          }
 
           var entry = {
             id: editId || ('f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
@@ -3098,15 +3094,6 @@
     })();
   </script>
 
-  const CUSTOM_FIREBASE_CONFIG = {
-  apiKey: "AIzaSy...",
-  authDomain: "annes-log-2k26.firebaseapp.com",
-  projectId: "annes-log-2k26",
-  storageBucket: "annes-log-2k26.firebasestorage.app",
-  messagingSenderId: "123456789012",
-  appId: "1:123456789012:web:abcdef123456"
-};
-
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -3171,11 +3158,14 @@
     cloudState.saveFeeding = async (entry) => {
       guardAuth();
       const id = sanitizeDocId(entry.id);
+      if (!id) {
+        throw new Error('Ongeldig invoer-ID.');
+      }
       await setDoc(doc(feedingsCol, id), {
         id: id,
         date: String(entry.date),
         time: String(entry.time),
-        ml: Number(entry.ml) || 0,
+        ml: Math.max(0, Math.round(Number(entry.ml) || 0)),
         onlyParticularity: Boolean(entry.onlyParticularity),
         tags: {
           vitamins: Boolean(entry.tags && entry.tags.vitamins),
@@ -3303,6 +3293,15 @@
 
         await seedFirestoreIfEmpty();
 
+        let feedingsLoaded = false;
+        let weightsLoaded = false;
+        const markReadyIfSynced = () => {
+          if (feedingsLoaded && weightsLoaded) {
+            cloudState.ready = true;
+            if (bridge) bridge.setSyncStatus('live', 'Live verbonden');
+          }
+        };
+
         onSnapshot(
           settingsRef,
           (snap) => {
@@ -3327,10 +3326,11 @@
               items.push(Object.assign({ id: docSnap.id }, d));
             });
             knownFeedingIds = nextIds;
+            feedingsLoaded = true;
             if (bridge) {
               bridge.applyCloudFeedings(items);
-              bridge.setSyncStatus('live', 'Live verbonden');
             }
+            markReadyIfSynced();
           },
           (err) => {
             console.error('Fout bij ophalen voedingen:', err);
@@ -3352,17 +3352,17 @@
               });
             });
             knownWeightDates = nextDates;
+            weightsLoaded = true;
             if (bridge) {
               bridge.applyCloudWeights(items);
             }
+            markReadyIfSynced();
           },
           (err) => {
             console.error('Fout bij ophalen gewichten:', err);
             if (bridge) bridge.setSyncStatus('error', 'Sync-fout');
           }
         );
-
-        cloudState.ready = true;
       } catch (err) {
         console.error('Firebase initialisatiefout:', err);
         cloudState.ready = false;
