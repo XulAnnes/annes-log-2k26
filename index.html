@@ -104,7 +104,7 @@
       min-height: 100vh;
     }
 
-    button, input {
+    button, input, select {
       font-family: inherit;
       font-size: inherit;
     }
@@ -115,6 +115,7 @@
 
     .app-shell {
       max-width: 480px;
+      width: 100%;
       min-height: 100vh;
       margin: 0 auto;
       background: var(--bg-app);
@@ -127,7 +128,7 @@
     }
 
     /* =====================================================================
-       3. KOPTEKST & TABBLADEN
+       3. KOPTEKST, SYNC-STATUS & TABBLADEN
        ===================================================================== */
     .app-header {
       position: sticky;
@@ -181,10 +182,64 @@
       color: var(--text-soft);
     }
 
+    /* Live cloud sync statusbadge */
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card-alt);
+      color: var(--text-soft);
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--text-soft);
+      flex-shrink: 0;
+    }
+
+    .sync-pill.sync-live {
+      background: var(--teal-bg);
+      border-color: var(--teal-border);
+      color: var(--teal);
+    }
+
+    .sync-pill.sync-live .sync-dot {
+      background: var(--emerald);
+    }
+
+    .sync-pill.sync-connecting {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .sync-pill.sync-connecting .sync-dot {
+      background: var(--amber-solid);
+    }
+
+    .sync-pill.sync-error {
+      background: var(--rose-bg);
+      border-color: var(--rose-border);
+      color: var(--rose);
+    }
+
+    .sync-pill.sync-error .sync-dot {
+      background: var(--rose);
+    }
+
     .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     .icon-btn {
@@ -450,25 +505,6 @@
       font-size: 11px;
       color: var(--text-soft);
       margin-top: 2px;
-    }
-
-    .summary-pill {
-      background: var(--teal-bg);
-      border: 1px solid var(--teal-border);
-      color: var(--teal);
-      border-radius: 12px;
-      padding: 6px 10px;
-      text-align: right;
-      font-size: 12px;
-      font-weight: 800;
-      flex-shrink: 0;
-    }
-
-    .summary-pill span {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      opacity: 0.9;
     }
 
     .progress-track {
@@ -783,26 +819,6 @@
     .step-btn:active {
       transform: scale(0.95);
       border-color: var(--amber);
-    }
-
-    .only-toggle-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 11px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg-card-alt);
-      cursor: pointer;
-    }
-
-    .only-toggle-box input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--teal);
-      cursor: pointer;
-      flex-shrink: 0;
     }
 
     .form-error {
@@ -1258,6 +1274,10 @@
           <div>
             <h1>Flesjes Tracker</h1>
             <p>Kunstvoeding &amp; groei</p>
+            <div id="syncStatusPill" class="sync-pill sync-off" role="status" aria-live="polite">
+              <span class="sync-dot" aria-hidden="true"></span>
+              <span id="syncStatusText">Lokaal (stel Firebase in)</span>
+            </div>
           </div>
         </div>
 
@@ -1408,7 +1428,7 @@
 
           <div id="todayEmptyBox" class="empty-box hidden">
             <strong>Geen voedingen op deze dag</strong>
-            Tik op <strong>+ Voeding toevoegen</strong> om een voeding vast te leggen.
+            Tik op <strong>Voeding toevoegen</strong> om een voeding vast te leggen.
           </div>
         </section>
       </div>
@@ -1535,7 +1555,7 @@
   </div>
 
   <!-- =======================================================================
-       MODAL: GEWICHT AANPASSEN
+       MODAL 2: GEWICHT AANPASSEN
        ======================================================================= -->
   <div id="weightModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="weightModalTitle">
     <div class="modal-panel">
@@ -1573,7 +1593,7 @@
   </div>
 
   <!-- =======================================================================
-       MODAL 2: INSTELLINGEN
+       MODAL 3: INSTELLINGEN
        ======================================================================= -->
   <div id="settingsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-panel">
@@ -1628,7 +1648,7 @@
   </div>
 
   <!-- =======================================================================
-       MODAL 3: EIGEN BEVESTIGINGSMODAL
+       MODAL 4: EIGEN BEVESTIGINGSMODAL
        ======================================================================= -->
   <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="modal-panel compact">
@@ -1648,12 +1668,12 @@
   <!-- TOAST -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <!-- =======================================================================
+       HOOFDLOGICA VAN DE APP
+       ======================================================================= -->
   <script>
     (function () {
       'use strict';
-
-      var STORAGE_KEY = 'senna_flesjes_v4';
-      var LEGACY_KEY = 'senna_flesjes_v3';
 
       var state = {
         activeTab: 'today',
@@ -1668,56 +1688,10 @@
       var formTags = { vitamins: false, poop: false, spit: false };
       var confirmCallback = null;
       var toastTimer = null;
-      var weightSavedTimer = null;
 
-      function isActualFeeding(item) {
-        if (!item) return false;
-        if (item.onlyParticularity) return false;
-        return (Number(item.ml) || 0) > 0;
-      }
-
-      function getRoundedAverageMl() {
-        var actuals = state.feedings.filter(isActualFeeding);
-        if (actuals.length === 0) return 70;
-        var sum = actuals.reduce(function (acc, f) { return acc + (Number(f.ml) || 0); }, 0);
-        var avg = sum / actuals.length;
-        return Math.max(0, Math.round(avg / 5) * 5);
-      }
-
-      function normalizeFeedItem(raw, idx) {
-        var tags = raw && raw.tags ? raw.tags : {};
-        var onlyPart = Boolean(raw && raw.onlyParticularity);
-        var mlVal = onlyPart ? 0 : Math.max(0, Math.round(Number(raw && raw.ml) || 0));
-        return {
-          id: (raw && raw.id) ? String(raw.id) : ('f-' + idx + '-' + Math.random().toString(36).slice(2, 6)),
-          date: (raw && raw.date) ? String(raw.date) : getTodayStr(),
-          time: (raw && raw.time) ? String(raw.time) : '00:00',
-          ml: mlVal,
-          onlyParticularity: onlyPart,
-          tags: {
-            vitamins: Boolean(tags.vitamins),
-            poop: Boolean(tags.poop),
-            spit: Boolean(tags.spit)
-          },
-          note: (raw && raw.note) ? String(raw.note) : ''
-        };
-      }
-
-      function migrateFromV3(v3Parsed) {
-        if (!v3Parsed || typeof v3Parsed !== 'object') return null;
-        var weights = Array.isArray(v3Parsed.weights) ? v3Parsed.weights.map(function (w) {
-          return { date: String(w.date), grams: Math.round(Number(w.grams) || 0) };
-        }).filter(function (w) { return w.date && w.grams > 0; }) : [];
-        var feedings = Array.isArray(v3Parsed.feedings) ? v3Parsed.feedings.map(normalizeFeedItem) : [];
-        return {
-          theme: (v3Parsed.theme === 'light' || v3Parsed.theme === 'dark') ? v3Parsed.theme : 'dark',
-          mlPerKg: (typeof v3Parsed.mlPerKg === 'number' && v3Parsed.mlPerKg > 0) ? v3Parsed.mlPerKg : 150,
-          intervalHours: (typeof v3Parsed.intervalHours === 'number' && v3Parsed.intervalHours > 0) ? v3Parsed.intervalHours : 3,
-          weights: weights,
-          feedings: feedings
-        };
-      }
-
+      /* -------------------------------------------------------------------
+         DATUM-, TIJD- EN REKENHULPFUNCTIES
+         ------------------------------------------------------------------- */
       function pad2(n) {
         return String(n).padStart(2, '0');
       }
@@ -1771,6 +1745,39 @@
           .replace(/"/g, '&quot;');
       }
 
+      function isActualFeeding(item) {
+        if (!item) return false;
+        if (item.onlyParticularity) return false;
+        return (Number(item.ml) || 0) > 0;
+      }
+
+      function getRoundedAverageMl() {
+        var actuals = state.feedings.filter(isActualFeeding);
+        if (actuals.length === 0) return 70;
+        var sum = actuals.reduce(function (acc, f) { return acc + (Number(f.ml) || 0); }, 0);
+        var avg = sum / actuals.length;
+        return Math.max(0, Math.round(avg / 5) * 5);
+      }
+
+      function normalizeFeedItem(raw, idx) {
+        var tags = raw && raw.tags ? raw.tags : {};
+        var onlyPart = Boolean(raw && raw.onlyParticularity);
+        var mlVal = onlyPart ? 0 : Math.max(0, Math.round(Number(raw && raw.ml) || 0));
+        return {
+          id: (raw && raw.id) ? String(raw.id) : ('f-' + idx + '-' + Math.random().toString(36).slice(2, 6)),
+          date: (raw && raw.date) ? String(raw.date) : getTodayStr(),
+          time: (raw && raw.time) ? String(raw.time) : '00:00',
+          ml: mlVal,
+          onlyParticularity: onlyPart,
+          tags: {
+            vitamins: Boolean(tags.vitamins),
+            poop: Boolean(tags.poop),
+            spit: Boolean(tags.spit)
+          },
+          note: (raw && raw.note) ? String(raw.note) : ''
+        };
+      }
+
       function getSortedWeights() {
         return state.weights.slice().sort(function (a, b) {
           return a.date.localeCompare(b.date);
@@ -1793,8 +1800,8 @@
       /* -------------------------------------------------------------------
          STANDAARD INGELADEN DATA (GEWICHTEN & VOEDINGEN)
          ------------------------------------------------------------------- */
-      function seedInitialData() {
-        state.weights = [
+      function buildSeedData() {
+        var weights = [
           { date: '2026-12-03', grams: 3732 },
           { date: '2026-12-14', grams: 3740 }
         ];
@@ -1859,7 +1866,7 @@
           ['2026-12-17', '11:15', 50, 1, 0, 0]
         ];
 
-        state.feedings = rawFeedings.map(function (r, idx) {
+        var feedings = rawFeedings.map(function (r, idx) {
           return {
             id: 'seed-' + idx,
             date: r[0],
@@ -1874,58 +1881,67 @@
             note: ''
           };
         });
+
+        return {
+          mlPerKg: 150,
+          intervalHours: 3,
+          weights: weights,
+          feedings: feedings
+        };
       }
 
       function loadState() {
-        try {
-          var raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            if (parsed.theme === 'light' || parsed.theme === 'dark') state.theme = parsed.theme;
-            if (typeof parsed.mlPerKg === 'number' && parsed.mlPerKg > 0) state.mlPerKg = parsed.mlPerKg;
-            if (typeof parsed.intervalHours === 'number' && parsed.intervalHours > 0) state.intervalHours = parsed.intervalHours;
-            if (Array.isArray(parsed.weights)) state.weights = parsed.weights;
-            if (Array.isArray(parsed.feedings)) state.feedings = parsed.feedings.map(normalizeFeedItem);
-            return;
-          }
-
-          var legacyRaw = localStorage.getItem(LEGACY_KEY);
-          if (legacyRaw) {
-            var migrated = migrateFromV3(JSON.parse(legacyRaw));
-            if (migrated) {
-              state.theme = migrated.theme;
-              state.mlPerKg = migrated.mlPerKg;
-              state.intervalHours = migrated.intervalHours;
-              state.weights = migrated.weights;
-              state.feedings = migrated.feedings;
-              saveState();
-              return;
-            }
-          }
-
-          seedInitialData();
-          saveState();
-        } catch (err) {
-          seedInitialData();
-        }
+        var seed = buildSeedData();
+        state.weights = seed.weights;
+        state.feedings = seed.feedings;
       }
 
-      function saveState() {
+      /* -------------------------------------------------------------------
+         CLOUD SYNC HULPFUNCTIES (STATUS + OPSLAAN)
+         ------------------------------------------------------------------- */
+      function setSyncStatus(kind, label) {
+        var pill = document.getElementById('syncStatusPill');
+        var text = document.getElementById('syncStatusText');
+        if (!pill || !text) return;
+        pill.className = 'sync-pill sync-' + kind;
+        text.textContent = label;
+      }
+
+      function ensureCloudReadyForWrite() {
+        var cloud = window.flesjesCloud;
+        if (!cloud || !cloud.configured) {
+          return true;
+        }
+        if (!cloud.ready) {
+          showToast('Wacht even tot Firebase verbonden is...');
+          return false;
+        }
+        return true;
+      }
+
+      function cloudCall(method, payload) {
+        var cloud = window.flesjesCloud;
+        if (!cloud || !cloud.configured || !cloud.ready) {
+          return;
+        }
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            theme: state.theme,
-            mlPerKg: state.mlPerKg,
-            intervalHours: state.intervalHours,
-            weights: state.weights,
-            feedings: state.feedings
-          }));
+          var promise = cloud[method](payload);
+          if (promise && typeof promise.catch === 'function') {
+            promise.catch(function (err) {
+              console.error('Firebase sync-fout (' + method + '):', err);
+              setSyncStatus('error', 'Sync-fout');
+              showToast('Opslaan in Firebase mislukt');
+            });
+          }
         } catch (err) {
-          // Negeer opslagfouten in beperkte sandbox-omgevingen
+          console.error('Firebase fout:', err);
+          setSyncStatus('error', 'Sync-fout');
+          showToast('Opslaan in Firebase mislukt');
         }
       }
 
       /* -------------------------------------------------------------------
-         UI HELPERS
+         UI HELPERS & PWA MANIFEST
          ------------------------------------------------------------------- */
       function setupPwaManifest() {
         try {
@@ -1972,7 +1988,7 @@
           var blobUrl = URL.createObjectURL(blob);
           manifestLink.setAttribute('href', blobUrl);
         } catch (err) {
-          // Laat fallback manifest staan indien Blob niet ondersteund wordt
+          // Laat de inline data-URI manifest staan indien Blob niet ondersteund wordt
         }
       }
 
@@ -2256,9 +2272,12 @@
           return;
         }
 
+        if (!ensureCloudReadyForWrite()) return;
+
         if (mode === 'replace') {
           state.feedings = importedFeedings;
           state.weights = importedWeights;
+          cloudCall('replaceAll', { feedings: importedFeedings, weights: importedWeights });
         } else {
           state.feedings = state.feedings.concat(importedFeedings);
           importedWeights.forEach(function (nw) {
@@ -2269,16 +2288,16 @@
               state.weights.push(nw);
             }
           });
+          cloudCall('mergeImport', { feedings: importedFeedings, weights: importedWeights });
         }
 
-        saveState();
         document.getElementById('settingsModal').classList.add('hidden');
         renderAll();
         showToast('CSV geïmporteerd (' + importedFeedings.length + ' regels)');
       }
 
       /* -------------------------------------------------------------------
-         RENDEREN
+         RENDEREN VAN ALLE SCHERMEN
          ------------------------------------------------------------------- */
       function renderAll() {
         applyTheme();
@@ -2307,7 +2326,7 @@
         document.getElementById('jumpTodayBtn').classList.toggle('hidden', state.selectedDate === getTodayStr());
       }
 
-      // Live timer ZONDER seconden (uren en minuten), alleen op echte voedingen
+      // Live timer zonder seconden (uren en minuten), alleen op echte voedingen
       function renderTimer() {
         var agoEl = document.getElementById('lastFeedAgo');
         var detailEl = document.getElementById('lastFeedDetail');
@@ -2452,8 +2471,9 @@
             'Weet je zeker dat je ' + confirmSummary + ' wilt verwijderen?',
             'Verwijderen',
             function () {
+              if (!ensureCloudReadyForWrite()) return;
               state.feedings = state.feedings.filter(function (f) { return f.id !== item.id; });
-              saveState();
+              cloudCall('deleteFeeding', item.id);
               renderAll();
               showToast(item.onlyParticularity ? 'Bijzonderheid verwijderd' : 'Voeding verwijderd');
             }
@@ -2612,8 +2632,9 @@
               'Weet je zeker dat je de weging van ' + w.grams + ' g op ' + w.date + ' wilt verwijderen?',
               'Verwijderen',
               function () {
+                if (!ensureCloudReadyForWrite()) return;
                 state.weights = state.weights.filter(function (x) { return x.date !== w.date; });
-                saveState();
+                cloudCall('deleteWeight', w.date);
                 renderAll();
                 showToast('Gewichtsmeting verwijderd');
               }
@@ -2693,7 +2714,7 @@
       }
 
       /* -------------------------------------------------------------------
-         MODALS VOOR VOEDING & BIJZONDERHEDEN
+         MODALS VOOR VOEDING, BIJZONDERHEDEN & GEWICHT
          ------------------------------------------------------------------- */
       function setFormError(msg) {
         var el = document.getElementById('formErrorMsg');
@@ -2757,7 +2778,6 @@
         var isOnly = Boolean(item.onlyParticularity);
 
         document.getElementById('editingFeedId').value = item.id;
-        document.getElementById('feedModalTitle').textContent = isOnly ? 'Bijzonderheid bewerken' : 'Voeding bewerken';
         document.getElementById('feedDateInput').value = item.date;
         document.getElementById('feedTimeInput').value = item.time;
         document.getElementById('onlyParticularityCheckbox').value = isOnly ? '1' : '0';
@@ -2779,7 +2799,6 @@
         document.getElementById('feedModal').classList.add('hidden');
       }
 
-      // Gewicht-modal openen en sluiten (datum staat standaard op vandaag)
       function openWeightModal() {
         var latest = getLatestWeight();
         document.getElementById('weightGramsInput').value = latest.grams;
@@ -2792,12 +2811,11 @@
       }
 
       /* -------------------------------------------------------------------
-         EVENT LISTENERS & START
+         EVENT LISTENERS & INITIALISATIE
          ------------------------------------------------------------------- */
       function bindEvents() {
         document.getElementById('themeBtn').addEventListener('click', function () {
           state.theme = state.theme === 'dark' ? 'light' : 'dark';
-          saveState();
           applyTheme();
         });
 
@@ -2843,7 +2861,7 @@
           renderTodayList();
         });
 
-        // Gewicht aanpassen (via modal, met datumveld)
+        // Gewicht aanpassen modal
         document.getElementById('openWeightModalBtn').addEventListener('click', openWeightModal);
         document.getElementById('closeWeightModalBtn').addEventListener('click', closeWeightModal);
         document.getElementById('cancelWeightBtn').addEventListener('click', closeWeightModal);
@@ -2853,6 +2871,7 @@
           var grams = Math.round(Number(document.getElementById('weightGramsInput').value) || 0);
           var date = document.getElementById('weightDateInput').value || getTodayStr();
           if (grams < 500 || grams > 20000) return;
+          if (!ensureCloudReadyForWrite()) return;
 
           var existingIdx = state.weights.findIndex(function (w) { return w.date === date; });
           if (existingIdx !== -1) {
@@ -2861,7 +2880,7 @@
             state.weights.push({ date: date, grams: grams });
           }
 
-          saveState();
+          cloudCall('saveWeight', { date: date, grams: grams });
           closeWeightModal();
           renderSummaryAndWeight();
           renderCharts();
@@ -2887,7 +2906,6 @@
           inp.value = Math.max(0, cur - 5);
           setFormError('');
         });
-
         document.getElementById('plus5Btn').addEventListener('click', function () {
           var inp = document.getElementById('feedMlInput');
           var cur = Math.max(0, Math.round(Number(inp.value) || 0));
@@ -2924,6 +2942,7 @@
             setFormError('Vink ten minste één bijzonderheid aan (💧, 💩 of 🤮).');
             return;
           }
+          if (!ensureCloudReadyForWrite()) return;
 
           var ml = isOnly ? 0 : Math.max(0, Math.round(Number(document.getElementById('feedMlInput').value) || 0));
 
@@ -2950,7 +2969,7 @@
             showToast(isOnly ? 'Bijzonderheid opgeslagen' : 'Voeding opgeslagen (' + ml + ' ml)');
           }
 
-          saveState();
+          cloudCall('saveFeeding', entry);
           closeFeedModal();
           renderAll();
         });
@@ -2995,9 +3014,14 @@
 
         document.getElementById('settingsForm').addEventListener('submit', function (e) {
           e.preventDefault();
+          if (!ensureCloudReadyForWrite()) return;
           state.mlPerKg = Math.max(50, Math.min(250, Number(document.getElementById('factorInput').value) || 150));
           state.intervalHours = Math.max(1, Math.min(8, Number(document.getElementById('intervalInput').value) || 3));
-          saveState();
+          cloudCall('saveSettings', {
+            mlPerKg: state.mlPerKg,
+            intervalHours: state.intervalHours,
+            seeded: true
+          });
           document.getElementById('settingsModal').classList.add('hidden');
           renderAll();
           showToast('Instellingen opgeslagen');
@@ -3011,12 +3035,13 @@
             'Weet je zeker dat je alle voedingen en gewichtsmetingen wilt wissen en de standaardinstellingen wilt herstellen?',
             'Alles wissen',
             function () {
+              if (!ensureCloudReadyForWrite()) return;
               state.mlPerKg = 150;
               state.intervalHours = 3;
               state.weights = [];
               state.feedings = [];
               state.selectedDate = getTodayStr();
-              saveState();
+              cloudCall('clearAll');
               renderAll();
               showToast('Alle gegevens gewist');
             }
@@ -3035,11 +3060,317 @@
         setInterval(renderTimer, 30000);
       }
 
+      // Koppelpunt voor de Firebase-synchronisatiemodule
+      window.__flesjesApp = {
+        setSyncStatus: setSyncStatus,
+        getSeedData: buildSeedData,
+        applyCloudSettings: function (data) {
+          if (!data || typeof data !== 'object') return;
+          if (typeof data.mlPerKg === 'number' && data.mlPerKg > 0) {
+            state.mlPerKg = data.mlPerKg;
+          }
+          if (typeof data.intervalHours === 'number' && data.intervalHours > 0) {
+            state.intervalHours = data.intervalHours;
+          }
+          renderAll();
+        },
+        applyCloudFeedings: function (items) {
+          state.feedings = Array.isArray(items) ? items.map(normalizeFeedItem) : [];
+          renderAll();
+        },
+        applyCloudWeights: function (items) {
+          state.weights = Array.isArray(items)
+            ? items.map(function (w) {
+                return {
+                  date: String(w.date || ''),
+                  grams: Math.round(Number(w.grams) || 0)
+                };
+              }).filter(function (w) { return w.date && w.grams > 0; })
+            : [];
+          renderAll();
+        }
+      };
+
       setupPwaManifest();
       loadState();
       bindEvents();
       renderAll();
     })();
+  </script>
+
+  const CUSTOM_FIREBASE_CONFIG = {
+  apiKey: "AIzaSy...",
+  authDomain: "annes-log-2k26.firebaseapp.com",
+  projectId: "annes-log-2k26",
+  storageBucket: "annes-log-2k26.firebasestorage.app",
+  messagingSenderId: "123456789012",
+  appId: "1:123456789012:web:abcdef123456"
+};
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "PLAK_HIER_API_KEY",
+      authDomain: "PLAK_HIER_AUTH_DOMAIN",
+      projectId: "PLAK_HIER_PROJECT_ID",
+      storageBucket: "PLAK_HIER_STORAGE_BUCKET",
+      messagingSenderId: "PLAK_HIER_MESSAGING_SENDER_ID",
+      appId: "PLAK_HIER_APP_ID"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'annes-log-2k26';
+    const hasEnvConfig = typeof __firebase_config !== 'undefined' && __firebase_config;
+    const isCustomConfigured = Boolean(
+      CUSTOM_FIREBASE_CONFIG.apiKey &&
+      !CUSTOM_FIREBASE_CONFIG.apiKey.includes('PLAK_HIER') &&
+      CUSTOM_FIREBASE_CONFIG.projectId &&
+      !CUSTOM_FIREBASE_CONFIG.projectId.includes('PLAK_HIER')
+    );
+
+    const firebaseConfig = hasEnvConfig
+      ? JSON.parse(__firebase_config)
+      : (isCustomConfigured ? CUSTOM_FIREBASE_CONFIG : null);
+
+    const cloudState = {
+      configured: Boolean(firebaseConfig),
+      ready: false
+    };
+    window.flesjesCloud = cloudState;
+
+    const bridge = window.__flesjesApp;
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let settingsRef = null;
+    let feedingsCol = null;
+    let weightsCol = null;
+    let knownFeedingIds = new Set();
+    let knownWeightDates = new Set();
+
+    // Voer meerdere Firestore-operaties gecontroleerd in kleine groepjes uit
+    async function runInChunks(tasks, chunkSize) {
+      const size = chunkSize || 20;
+      for (let i = 0; i < tasks.length; i += size) {
+        await Promise.all(tasks.slice(i, i + size).map((fn) => fn()));
+      }
+    }
+
+    function sanitizeDocId(raw) {
+      return String(raw || '').replace(/[\/#?\[\]]/g, '_').trim();
+    }
+
+    function guardAuth() {
+      if (!currentUser || !db) {
+        throw new Error('Niet aangemeld bij Firebase.');
+      }
+    }
+
+    cloudState.saveFeeding = async (entry) => {
+      guardAuth();
+      const id = sanitizeDocId(entry.id);
+      await setDoc(doc(feedingsCol, id), {
+        id: id,
+        date: String(entry.date),
+        time: String(entry.time),
+        ml: Number(entry.ml) || 0,
+        onlyParticularity: Boolean(entry.onlyParticularity),
+        tags: {
+          vitamins: Boolean(entry.tags && entry.tags.vitamins),
+          poop: Boolean(entry.tags && entry.tags.poop),
+          spit: Boolean(entry.tags && entry.tags.spit)
+        },
+        note: String(entry.note || '')
+      });
+    };
+
+    cloudState.deleteFeeding = async (id) => {
+      guardAuth();
+      await deleteDoc(doc(feedingsCol, sanitizeDocId(id)));
+    };
+
+    cloudState.saveWeight = async (w) => {
+      guardAuth();
+      const dateId = sanitizeDocId(w.date);
+      await setDoc(doc(weightsCol, dateId), {
+        date: String(w.date),
+        grams: Math.round(Number(w.grams) || 0)
+      });
+    };
+
+    cloudState.deleteWeight = async (dateStr) => {
+      guardAuth();
+      await deleteDoc(doc(weightsCol, sanitizeDocId(dateStr)));
+    };
+
+    cloudState.saveSettings = async (settings) => {
+      guardAuth();
+      await setDoc(settingsRef, {
+        mlPerKg: Number(settings.mlPerKg) || 150,
+        intervalHours: Number(settings.intervalHours) || 3,
+        seeded: true
+      });
+    };
+
+    cloudState.mergeImport = async ({ feedings, weights }) => {
+      guardAuth();
+      const tasks = [];
+      (weights || []).forEach((w) => tasks.push(() => cloudState.saveWeight(w)));
+      (feedings || []).forEach((f) => tasks.push(() => cloudState.saveFeeding(f)));
+      await runInChunks(tasks, 20);
+    };
+
+    cloudState.replaceAll = async ({ feedings, weights }) => {
+      guardAuth();
+      const newFeedIds = new Set((feedings || []).map((f) => sanitizeDocId(f.id)));
+      const newWeightDates = new Set((weights || []).map((w) => sanitizeDocId(w.date)));
+      const deleteTasks = [];
+
+      knownFeedingIds.forEach((oldId) => {
+        if (!newFeedIds.has(oldId)) {
+          deleteTasks.push(() => deleteDoc(doc(feedingsCol, oldId)));
+        }
+      });
+      knownWeightDates.forEach((oldDate) => {
+        if (!newWeightDates.has(oldDate)) {
+          deleteTasks.push(() => deleteDoc(doc(weightsCol, oldDate)));
+        }
+      });
+
+      await runInChunks(deleteTasks, 20);
+      await cloudState.mergeImport({ feedings, weights });
+    };
+
+    cloudState.clearAll = async () => {
+      guardAuth();
+      const deleteTasks = [];
+      knownFeedingIds.forEach((id) => {
+        deleteTasks.push(() => deleteDoc(doc(feedingsCol, id)));
+      });
+      knownWeightDates.forEach((dateId) => {
+        deleteTasks.push(() => deleteDoc(doc(weightsCol, dateId)));
+      });
+      await runInChunks(deleteTasks, 20);
+      await cloudState.saveSettings({ mlPerKg: 150, intervalHours: 3, seeded: true });
+    };
+
+    async function seedFirestoreIfEmpty() {
+      const snap = await getDoc(settingsRef);
+      if (snap.exists()) return;
+
+      const seed = bridge.getSeedData();
+      await setDoc(settingsRef, {
+        mlPerKg: seed.mlPerKg,
+        intervalHours: seed.intervalHours,
+        seeded: true
+      });
+      await cloudState.mergeImport({
+        feedings: seed.feedings,
+        weights: seed.weights
+      });
+    }
+
+    async function initFirebaseSync() {
+      if (!firebaseConfig) {
+        if (bridge) bridge.setSyncStatus('off', 'Lokaal (stel Firebase in)');
+        return;
+      }
+
+      if (bridge) bridge.setSyncStatus('connecting', 'Verbinden...');
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Eerst authenticeren en afwachten vóór alle Firestore-bewerkingen
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          throw new Error('Authenticatie gaf geen gebruiker terug.');
+        }
+
+        settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main');
+        feedingsCol = collection(db, 'artifacts', appId, 'public', 'data', 'feedings');
+        weightsCol = collection(db, 'artifacts', appId, 'public', 'data', 'weights');
+
+        await seedFirestoreIfEmpty();
+
+        onSnapshot(
+          settingsRef,
+          (snap) => {
+            if (snap.exists() && bridge) {
+              bridge.applyCloudSettings(snap.data());
+            }
+          },
+          (err) => {
+            console.error('Fout bij ophalen instellingen:', err);
+            if (bridge) bridge.setSyncStatus('error', 'Sync-fout');
+          }
+        );
+
+        onSnapshot(
+          feedingsCol,
+          (snap) => {
+            const nextIds = new Set();
+            const items = [];
+            snap.forEach((docSnap) => {
+              nextIds.add(docSnap.id);
+              const d = docSnap.data() || {};
+              items.push(Object.assign({ id: docSnap.id }, d));
+            });
+            knownFeedingIds = nextIds;
+            if (bridge) {
+              bridge.applyCloudFeedings(items);
+              bridge.setSyncStatus('live', 'Live verbonden');
+            }
+          },
+          (err) => {
+            console.error('Fout bij ophalen voedingen:', err);
+            if (bridge) bridge.setSyncStatus('error', 'Sync-fout');
+          }
+        );
+
+        onSnapshot(
+          weightsCol,
+          (snap) => {
+            const nextDates = new Set();
+            const items = [];
+            snap.forEach((docSnap) => {
+              nextDates.add(docSnap.id);
+              const d = docSnap.data() || {};
+              items.push({
+                date: d.date || docSnap.id,
+                grams: Math.round(Number(d.grams) || 0)
+              });
+            });
+            knownWeightDates = nextDates;
+            if (bridge) {
+              bridge.applyCloudWeights(items);
+            }
+          },
+          (err) => {
+            console.error('Fout bij ophalen gewichten:', err);
+            if (bridge) bridge.setSyncStatus('error', 'Sync-fout');
+          }
+        );
+
+        cloudState.ready = true;
+      } catch (err) {
+        console.error('Firebase initialisatiefout:', err);
+        cloudState.ready = false;
+        if (bridge) bridge.setSyncStatus('error', 'Verbinding mislukt');
+      }
+    }
+
+    initFirebaseSync();
   </script>
 </body>
 </html>
