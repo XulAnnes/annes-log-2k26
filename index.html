@@ -2,12 +2,13 @@
 <html lang="nl" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Flesjes Tracker" />
   <meta name="robots" content="noindex, nofollow" />
+  <!-- Fallback PWA-manifest; wordt bij opstarten aangevuld met een SVG-appicoon -->
   <link id="pwaManifestLink" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Flesjes%20Tracker%22%2C%22short_name%22%3A%22Flesjes%20Tracker%22%2C%22display%22%3A%22standalone%22%7D" />
   <title>Flesjes Tracker</title>
 
@@ -102,6 +103,8 @@
       font-size: 15px;
       line-height: 1.45;
       min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
     }
 
     button, input, select {
@@ -117,6 +120,7 @@
       max-width: 480px;
       width: 100%;
       min-height: 100vh;
+      min-height: 100dvh;
       margin: 0 auto;
       background: var(--bg-app);
       border-left: 1px solid var(--border-soft);
@@ -138,7 +142,7 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border-soft);
-      padding: 12px 16px 10px;
+      padding: max(12px, env(safe-area-inset-top)) 16px 10px;
     }
 
     .header-row {
@@ -182,7 +186,7 @@
       color: var(--text-soft);
     }
 
-    /* Live cloud sync statusbadge (aanklikbaar voor details) */
+    /* Live cloud sync statusbadge (aanklikbaar voor verbindingsdetails) */
     .sync-pill {
       display: inline-flex;
       align-items: center;
@@ -263,6 +267,7 @@
       justify-content: center;
       cursor: pointer;
       transition: transform 0.1s ease;
+      flex-shrink: 0;
     }
 
     .icon-btn:active {
@@ -299,7 +304,7 @@
     .tab-btn.active {
       background: var(--bg-card);
       color: var(--teal);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
     }
 
     /* =====================================================================
@@ -307,7 +312,7 @@
        ===================================================================== */
     .app-main {
       flex: 1;
-      padding: 14px 16px 36px;
+      padding: 14px 16px max(36px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -348,6 +353,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .date-btn:active {
@@ -397,7 +403,7 @@
       cursor: pointer;
     }
 
-    /* Live Voedingstimer (zonder seconden) */
+    /* Live Voedingstimer (uren en minuten, zonder seconden) */
     .timer-card {
       background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
       border: 1px solid #334155;
@@ -440,7 +446,7 @@
       border-radius: 14px;
       padding: 10px 12px;
       text-align: right;
-      min-width: 112px;
+      min-width: 110px;
       flex-shrink: 0;
     }
 
@@ -571,7 +577,7 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
-      min-height: 86px;
+      min-height: 88px;
       padding: 12px 6px;
       border-radius: 16px;
       border: 1px solid var(--border);
@@ -661,6 +667,7 @@
       align-items: center;
       gap: 6px;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+      white-space: nowrap;
     }
 
     .add-btn:active {
@@ -668,6 +675,12 @@
     }
 
     /* Voedingslijst */
+    .feed-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     .feed-list {
       display: flex;
       flex-direction: column;
@@ -963,11 +976,19 @@
       border-radius: 11px;
       padding: 8px 11px;
       font-size: 13px;
+      gap: 8px;
     }
 
     .wh-date {
       color: var(--text-soft);
       font-weight: 600;
+    }
+
+    .wh-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .wh-val {
@@ -1001,6 +1022,7 @@
       width: 100%;
       max-width: 480px;
       max-height: 92vh;
+      max-height: 92dvh;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 22px 22px 0 0;
@@ -1028,6 +1050,7 @@
       justify-content: space-between;
       padding: 15px 18px 12px;
       border-bottom: 1px solid var(--border-soft);
+      flex-shrink: 0;
     }
 
     .modal-head h3 {
@@ -1038,7 +1061,7 @@
     }
 
     .modal-body {
-      padding: 16px 18px 22px;
+      padding: 16px 18px max(22px, env(safe-area-inset-bottom));
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -1221,7 +1244,7 @@
 
     .toast {
       position: fixed;
-      top: 16px;
+      top: max(16px, env(safe-area-inset-top));
       left: 50%;
       transform: translateX(-50%) translateY(-16px);
       z-index: 90;
@@ -1410,7 +1433,7 @@
         </section>
 
         <!-- Sectie Voedingen -->
-        <section style="display:flex; flex-direction:column; gap:10px;">
+        <section class="feed-section">
           <div class="section-row">
             <h2>Voedingen</h2>
           </div>
@@ -1474,7 +1497,7 @@
   </div>
 
   <!-- =======================================================================
-       MODAL 1: VOEDING TOEVOEGEN / BEWERKEN
+       MODAL 1: VOEDING TOEVOEGEN / BEWERKEN (EN BIJZONDERHEDEN)
        ======================================================================= -->
   <div id="feedModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="feedModalTitle">
     <div class="modal-panel">
@@ -1485,8 +1508,9 @@
         </button>
       </div>
 
-      <form id="feedForm" class="modal-body">
+      <form id="feedForm" class="modal-body" novalidate>
         <input type="hidden" id="editingFeedId" value="" />
+        <input type="hidden" id="onlyParticularityCheckbox" value="0" />
 
         <div class="field-row">
           <div class="field">
@@ -1498,8 +1522,6 @@
             <input type="time" id="feedTimeInput" class="input" required />
           </div>
         </div>
-
-        <input type="hidden" id="onlyParticularityCheckbox" value="0" />
 
         <div id="mlFieldGroup" class="field">
           <label for="feedMlInput">Hoeveelheid in milliliter (inclusief water en poeder)</label>
@@ -1529,17 +1551,17 @@
               <span>Gespuugd</span>
             </button>
           </div>
-          <div id="formErrorMsg" class="form-error hidden"></div>
+          <div id="formErrorMsg" class="form-error hidden" role="alert"></div>
         </div>
-        <!-- CSV export & aanvullen -->
-        <div class="io-zone">
-          <p class="io-title">Backup &amp; aanvullen (CSV)</p>
-          <p class="io-desc">Exporteer de volledige invoerhistorie naar CSV of vul de huidige data aan met een CSV-bestand. Dubbele regels (zelfde datum, tijd en voeding, of bestaande weegdatum) worden automatisch overgeslagen.</p>
-          <div class="io-controls">
-            <button type="button" id="exportCsvBtn" class="btn-export">Exporteer historie naar CSV</button>
-            <button type="button" id="importCsvBtn" class="btn-import">CSV aanvullen (uploaden)</button>
-            <input type="file" id="csvFileInput" accept=".csv,text/csv" class="hidden" />
-          </div>
+
+        <div class="field">
+          <label for="feedNoteInput">Notitie (optioneel)</label>
+          <input type="text" id="feedNoteInput" class="input" maxlength="120" placeholder="Korte opmerking..." />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelFeedBtn" class="btn-secondary">Annuleren</button>
+          <button type="submit" class="btn-primary">Opslaan</button>
         </div>
       </form>
     </div>
@@ -1584,7 +1606,7 @@
   </div>
 
   <!-- =======================================================================
-       MODAL 3: INSTELLINGEN
+       MODAL 3: INSTELLINGEN & VEILIGE CSV BACKUP/AANVULLING
        ======================================================================= -->
   <div id="settingsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-panel">
@@ -1613,26 +1635,15 @@
           <button type="submit" class="btn-primary">Opslaan</button>
         </div>
 
-        <!-- CSV export & import -->
+        <!-- CSV export & aanvullen zonder dubbele regels -->
         <div class="io-zone">
-          <p class="io-title">Backup &amp; herstel (CSV)</p>
-          <p class="io-desc">Exporteer de volledige invoerhistorie (voedingen, bijzonderheden en gewichten) naar CSV of upload een eerder geëxporteerd CSV-bestand.</p>
+          <p class="io-title">Backup &amp; aanvullen (CSV)</p>
+          <p class="io-desc">Exporteer de volledige invoerhistorie naar CSV of vul de huidige data aan met een CSV-bestand. Dubbele regels (zelfde datum, tijd en voeding, of bestaande weegdatum) worden automatisch overgeslagen.</p>
           <div class="io-controls">
             <button type="button" id="exportCsvBtn" class="btn-export">Exporteer historie naar CSV</button>
-            <div class="io-import-row">
-              <select id="importModeSelect" class="input" aria-label="Importmanier kiezen" style="padding:10px 12px; font-size:13px;">
-                <option value="merge">Toevoegen aan huidige data</option>
-                <option value="replace">Huidige data vervangen</option>
-              </select>
-              <button type="button" id="importCsvBtn" class="btn-import">CSV uploaden</button>
-            </div>
+            <button type="button" id="importCsvBtn" class="btn-import">CSV aanvullen (uploaden)</button>
             <input type="file" id="csvFileInput" accept=".csv,text/csv" class="hidden" />
           </div>
-        </div>
-
-        <div class="danger-zone">
-          <p>Wis alle voedingen, gewichtsmetingen en herstel de standaardinstellingen.</p>
-          <button type="button" id="clearAllBtn" class="btn-danger">Alle gegevens wissen</button>
         </div>
       </form>
     </div>
@@ -1656,7 +1667,7 @@
     </div>
   </div>
 
-  <!-- TOAST -->
+  <!-- TOAST MELDING -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- =======================================================================
@@ -1666,11 +1677,14 @@
     (function () {
       'use strict';
 
+      var THEME_STORAGE_KEY = 'flesjes_tracker_theme';
+
+      // Flag zodat de app kan controleren of de Firebase ES-module correct opstart
       window.__firebaseModuleBooted = false;
 
       var state = {
         activeTab: 'today',
-        theme: 'dark',
+        theme: loadSavedTheme(),
         mlPerKg: 150,
         intervalHours: 3,
         selectedDate: getTodayStr(),
@@ -1687,7 +1701,7 @@
       var toastTimer = null;
 
       /* -------------------------------------------------------------------
-         DATUM-, TIJD- EN REKENHULPFUNCTIES
+         DATUM-, TIJD-, TEKST- EN REKENHULPFUNCTIES
          ------------------------------------------------------------------- */
       function pad2(n) {
         return String(n).padStart(2, '0');
@@ -1703,6 +1717,24 @@
         return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
       }
 
+      function loadSavedTheme() {
+        try {
+          var saved = localStorage.getItem(THEME_STORAGE_KEY);
+          if (saved === 'light' || saved === 'dark') return saved;
+        } catch (err) {
+          // Negeer opslagfouten in beperkte browseromgevingen
+        }
+        return 'dark';
+      }
+
+      function saveThemePreference(theme) {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, theme);
+        } catch (err) {
+          // Negeer opslagfouten
+        }
+      }
+
       function shiftDate(dateStr, delta) {
         var p = dateStr.split('-').map(Number);
         var d = new Date(p[0], p[1] - 1, p[2]);
@@ -1711,6 +1743,7 @@
       }
 
       function formatDutchDate(dateStr) {
+        if (!isValidDateStr(dateStr)) return String(dateStr || '');
         var today = getTodayStr();
         if (dateStr === today) return 'Vandaag';
         if (dateStr === shiftDate(today, -1)) return 'Gisteren';
@@ -1723,18 +1756,49 @@
       }
 
       function formatShortDate(dateStr) {
+        if (!isValidDateStr(dateStr)) return String(dateStr || '');
         var p = dateStr.split('-').map(Number);
         var months = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
         return p[2] + ' ' + months[p[1] - 1];
       }
 
       function toTimestamp(dateStr, timeStr) {
-        var dp = (dateStr || getTodayStr()).split('-').map(Number);
-        var tp = (timeStr || '00:00').split(':').map(Number);
+        var safeDate = isValidDateStr(dateStr) ? dateStr : getTodayStr();
+        var dp = safeDate.split('-').map(Number);
+        var tp = normalizeTimeStr(timeStr).split(':').map(Number);
         return new Date(dp[0], dp[1] - 1, dp[2], tp[0] || 0, tp[1] || 0, 0, 0).getTime();
       }
 
+      // Bescherm HTML tegen injectie bij tonen van gebruikersnotities en CSV-waarden
       function escapeHtml(str) {
+        return String(str === undefined || str === null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function isValidDateStr(d) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '').trim());
+      }
+
+      // Zet ook Nederlandse Excel-datums (DD-MM-YYYY of DD/MM/YYYY) netjes om naar YYYY-MM-DD
+      function normalizeDateStr(dateStr) {
+        var raw = String(dateStr || '').trim();
+        if (isValidDateStr(raw)) return raw;
+        var nlMatch = raw.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+        if (nlMatch) {
+          var day = Number(nlMatch[1]);
+          var month = Number(nlMatch[2]);
+          var year = Number(nlMatch[3]);
+          if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+            return String(year) + '-' + pad2(month) + '-' + pad2(day);
+          }
+        }
+        return '';
+      }
+
       function normalizeTimeStr(timeStr) {
         var raw = String(timeStr || '').trim();
         var match = raw.match(/^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/);
@@ -1743,12 +1807,28 @@
           var mm = Math.max(0, Math.min(59, Number(match[2]) || 0));
           return pad2(hh) + ':' + pad2(mm);
         }
-        return raw || '00:00';
+        return '00:00';
       }
 
-      // Unieke sleutel op basis van datum, tijd en voeding (ml of losse bijzonderheid)
+      // Bepaal of een invoerregel een echte flesvoeding is (en dus meetelt in timer/gemiddelde/totaal)
+      function isActualFeeding(item) {
+        if (!item) return false;
+        if (item.onlyParticularity) return false;
+        return (Number(item.ml) || 0) > 0;
+      }
+
+      // Gemiddelde ml van alle echte voedingen, afgerond op 5 ml
+      function getRoundedAverageMl() {
+        var actuals = state.feedings.filter(isActualFeeding);
+        if (actuals.length === 0) return 70;
+        var sum = actuals.reduce(function (acc, f) { return acc + (Number(f.ml) || 0); }, 0);
+        var avg = sum / actuals.length;
+        return Math.max(5, Math.round(avg / 5) * 5);
+      }
+
+      // Unieke sleutel op basis van datum, tijd en hoeveelheid (of losse bijzonderheid)
       function getFeedingUniqueKey(item) {
-        var datePart = String((item && item.date) || '').trim();
+        var datePart = normalizeDateStr(item && item.date) || String((item && item.date) || '').trim();
         var timePart = normalizeTimeStr(item && item.time);
         var amountPart = (item && item.onlyParticularity)
           ? 'bijzonderheid'
@@ -1760,9 +1840,10 @@
         var tags = raw && raw.tags ? raw.tags : {};
         var onlyPart = Boolean(raw && raw.onlyParticularity);
         var mlVal = onlyPart ? 0 : Math.max(0, Math.round(Number(raw && raw.ml) || 0));
+        var safeDate = normalizeDateStr(raw && raw.date) || getTodayStr();
         return {
-          id: (raw && raw.id) ? String(raw.id) : ('f-' + idx + '-' + Math.random().toString(36).slice(2, 6)),
-          date: (raw && raw.date) ? String(raw.date) : getTodayStr(),
+          id: (raw && raw.id) ? String(raw.id) : ('f-' + (idx || 0) + '-' + Math.random().toString(36).slice(2, 6)),
+          date: safeDate,
           time: normalizeTimeStr(raw && raw.time),
           ml: mlVal,
           onlyParticularity: onlyPart,
@@ -1906,7 +1987,7 @@
           return true;
         }
         if (!cloud.ready) {
-          showToast('Wacht even tot Firebase verbonden is...');
+          showToast('Wacht even tot Firebase verbonden is...', 3000);
           return false;
         }
         return true;
@@ -1924,14 +2005,14 @@
               console.error('Firebase sync-fout (' + method + '):', err);
               var code = (err && (err.code || err.message)) || 'onbekende fout';
               setSyncStatus('error', 'Sync-fout', 'Opslaan mislukt (' + code + ').');
-              showToast('Opslaan in Firebase mislukt');
+              showToast('Opslaan in Firebase mislukt', 3500);
             });
           }
         } catch (err) {
           console.error('Firebase fout:', err);
           var code = (err && (err.code || err.message)) || 'onbekende fout';
           setSyncStatus('error', 'Sync-fout', 'Opslaan mislukt (' + code + ').');
-          showToast('Opslaan in Firebase mislukt');
+          showToast('Opslaan in Firebase mislukt', 3500);
         }
       }
 
@@ -1978,12 +2059,10 @@
             ]
           };
 
-          var jsonStr = JSON.stringify(manifestObj);
-          var blob = new Blob([jsonStr], { type: 'application/manifest+json' });
-          var blobUrl = URL.createObjectURL(blob);
-          manifestLink.setAttribute('href', blobUrl);
+          var blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          manifestLink.setAttribute('href', URL.createObjectURL(blob));
         } catch (err) {
-          // Laat de inline data-URI manifest staan indien Blob niet ondersteund wordt
+          // Laat het inline fallback-manifest staan
         }
       }
 
@@ -1996,12 +2075,13 @@
 
       function showToast(msg, durationMs) {
         var el = document.getElementById('toast');
+        if (!el) return;
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           el.classList.remove('show');
-        }, durationMs || 2200);
+        }, durationMs || 2400);
       }
 
       function openConfirm(title, message, okLabel, onConfirm) {
@@ -2018,7 +2098,7 @@
       }
 
       /* -------------------------------------------------------------------
-         CSV EXPORT & IMPORT (VOLLEDIGE HISTORIE)
+         CSV EXPORT & AANVULLEN (MET AUTOMATISCHE ONTDUBBELING)
          ------------------------------------------------------------------- */
       function escapeCsvCell(value) {
         var str = value === undefined || value === null ? '' : String(value);
@@ -2043,8 +2123,7 @@
         ];
         var lines = [headers.map(escapeCsvCell).join(',')];
 
-        var sortedWeights = getSortedWeights();
-        sortedWeights.forEach(function (w) {
+        getSortedWeights().forEach(function (w) {
           lines.push([
             'gewicht',
             w.date,
@@ -2098,6 +2177,7 @@
           setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
           showToast('CSV-bestand gedownload');
         } catch (err) {
+          console.error('CSV-export fout:', err);
           showToast('Export mislukt op dit toestel');
         }
       }
@@ -2143,6 +2223,33 @@
               currentCell = '';
             } else if (ch === '\r') {
               if (next === '\n') {
+                i++;
+              }
+              currentRow.push(currentCell);
+              rows.push(currentRow);
+              currentRow = [];
+              currentCell = '';
+            } else {
+              currentCell += ch;
+            }
+          }
+        }
+
+        if (currentCell.length > 0 || currentRow.length > 0) {
+          currentRow.push(currentCell);
+          rows.push(currentRow);
+        }
+
+        return rows.filter(function (row) {
+          return row.some(function (cell) { return String(cell || '').trim() !== ''; });
+        });
+      }
+
+      function parseBoolFlag(val) {
+        var s = String(val || '').trim().toLowerCase();
+        return s === '1' || s === 'true' || s === 'ja' || s === 'yes' || s === 'waar' || s === 'x';
+      }
+
       function processImportedCsvText(csvText) {
         var rows = parseCsvTable(csvText);
         if (rows.length === 0) {
@@ -2174,7 +2281,7 @@
           };
         }
 
-        var getCol = function (row, names) {
+        function getCol(row, names) {
           for (var i = 0; i < names.length; i++) {
             var idx = headerMap[names[i]];
             if (typeof idx === 'number' && idx >= 0 && idx < row.length) {
@@ -2182,9 +2289,9 @@
             }
           }
           return '';
-        };
+        }
 
-        // Registreer bestaande sleutels zodat er geen dubbele waarden (ook niet binnen hetzelfde bestand) worden toegevoegd
+        // Registreer bestaande sleutels zodat dubbele invoer wordt overgeslagen
         var existingFeedKeys = new Set();
         state.feedings.forEach(function (f) {
           existingFeedKeys.add(getFeedingUniqueKey(f));
@@ -2192,7 +2299,7 @@
 
         var existingWeightDates = new Set();
         state.weights.forEach(function (w) {
-          var d = String((w && w.date) || '').trim();
+          var d = normalizeDateStr(w && w.date);
           if (d) existingWeightDates.add(d);
         });
 
@@ -2203,13 +2310,10 @@
         for (var r = startIdx; r < rows.length; r++) {
           var row = rows[r];
           var rowType = getCol(row, ['type']).toLowerCase();
-          var dateStr = getCol(row, ['datum', 'date']);
-          if (!isValidDateStr(dateStr)) {
-            dateStr = getTodayStr();
-          }
+          var dateStr = normalizeDateStr(getCol(row, ['datum', 'date'])) || getTodayStr();
 
           var weightRaw = getCol(row, ['gewicht_gram', 'gewicht', 'grams']);
-          var gramsNum = Math.round(Number(weightRaw) || 0);
+          var gramsNum = Math.round(Number(weightRaw.replace(',', '.')) || 0);
 
           if (rowType === 'gewicht' || (rowType === '' && gramsNum >= 500 && !getCol(row, ['tijd', 'time']))) {
             if (gramsNum >= 500 && gramsNum <= 20000) {
@@ -2224,11 +2328,13 @@
           }
 
           var timeStr = normalizeTimeStr(getCol(row, ['tijd', 'time']) || '00:00');
-          var mlNum = Math.max(0, Math.round(Number(getCol(row, ['ml', 'hoeveelheid'])) || 0));
+          var mlRaw = getCol(row, ['ml', 'hoeveelheid']).replace(',', '.');
+          var mlNum = Math.max(0, Math.round(Number(mlRaw) || 0));
+          var vitFlag = parseBoolFlag(getCol(row, ['vitamines', 'vitamins']));
+          var poopFlag = parseBoolFlag(getCol(row, ['poepluier', 'poop']));
+          var spitFlag = parseBoolFlag(getCol(row, ['gespuugd', 'spit']));
           var onlyPartFlag = parseBoolFlag(getCol(row, ['alleen_bijzonderheid', 'only_particularity', 'alleen bijzonderheid']));
-          var hasAnyTag = parseBoolFlag(getCol(row, ['vitamines', 'vitamins'])) ||
-            parseBoolFlag(getCol(row, ['poepluier', 'poop'])) ||
-            parseBoolFlag(getCol(row, ['gespuugd', 'spit']));
+          var hasAnyTag = vitFlag || poopFlag || spitFlag;
 
           if (!onlyPartFlag && mlNum === 0 && hasAnyTag) {
             onlyPartFlag = true;
@@ -2241,9 +2347,9 @@
             ml: onlyPartFlag ? 0 : mlNum,
             onlyParticularity: onlyPartFlag,
             tags: {
-              vitamins: parseBoolFlag(getCol(row, ['vitamines', 'vitamins'])),
-              poop: parseBoolFlag(getCol(row, ['poepluier', 'poop'])),
-              spit: parseBoolFlag(getCol(row, ['gespuugd', 'spit']))
+              vitamins: vitFlag,
+              poop: poopFlag,
+              spit: spitFlag
             },
             note: getCol(row, ['notitie', 'note'])
           }, r);
@@ -2263,7 +2369,7 @@
           if (skippedDuplicates > 0) {
             showToast('Geen nieuwe regels toegevoegd (' + skippedDuplicates + ' dubbele overgeslagen)', 4000);
           } else {
-            showToast('Geen geldige regels gevonden in CSV');
+            showToast('Geen geldige regels gevonden in CSV', 3500);
           }
           return;
         }
@@ -2321,7 +2427,7 @@
         document.getElementById('jumpTodayBtn').classList.toggle('hidden', state.selectedDate === getTodayStr());
       }
 
-      // Live timer zonder seconden (uren en minuten), alleen op echte voedingen
+      // Live timer zonder seconden (uren en minuten), alleen gebaseerd op echte voedingen
       function renderTimer() {
         var agoEl = document.getElementById('lastFeedAgo');
         var detailEl = document.getElementById('lastFeedDetail');
@@ -2349,11 +2455,7 @@
         var h = Math.floor(diffMin / 60);
         var m = diffMin % 60;
 
-        if (h > 0) {
-          agoEl.textContent = h + 'u ' + m + 'm geleden';
-        } else {
-          agoEl.textContent = m + 'm geleden';
-        }
+        agoEl.textContent = h > 0 ? (h + 'u ' + m + 'm geleden') : (m + 'm geleden');
         detailEl.textContent = last.ml + ' ml om ' + last.time + ' (' + formatDutchDate(last.date) + ')';
 
         var nextTs = lastTs + state.intervalHours * 3600000;
@@ -2364,7 +2466,7 @@
         if (remMin > 0) {
           var rh = Math.floor(remMin / 60);
           var rm = remMin % 60;
-          nextCountEl.textContent = rh > 0 ? 'over ' + rh + 'u ' + rm + 'm' : 'over ' + rm + 'm';
+          nextCountEl.textContent = rh > 0 ? ('over ' + rh + 'u ' + rm + 'm') : ('over ' + rm + 'm');
           nextCountEl.className = 'timer-next-count';
         } else if (remMin >= -15) {
           nextCountEl.textContent = 'Bijna tijd!';
@@ -2404,12 +2506,13 @@
         document.getElementById('latestWeightText').textContent = latest.grams + ' g';
         document.getElementById('latestWeightDateText').textContent = formatShortDate(latest.date);
 
+        var weightModalOpen = !document.getElementById('weightModal').classList.contains('hidden');
         var wInput = document.getElementById('weightGramsInput');
-        if (document.activeElement !== wInput) {
+        if (!weightModalOpen && document.activeElement !== wInput) {
           wInput.value = latest.grams;
         }
         var wDate = document.getElementById('weightDateInput');
-        if (!wDate.value) {
+        if (!weightModalOpen && !wDate.value) {
           wDate.value = getTodayStr();
         }
       }
@@ -2540,7 +2643,7 @@
       }
 
       /* -------------------------------------------------------------------
-         SVG GRAFIEKEN (100% EIGEN VANILLA SVG)
+         SVG GRAFIEKEN (VOLLEDIG ZELFGEMAAKT, RESPONSIVE)
          ------------------------------------------------------------------- */
       function renderCharts() {
         renderWeightChart();
@@ -2617,7 +2720,7 @@
           row.className = 'wh-item';
           row.innerHTML =
             '<span class="wh-date">' + escapeHtml(formatDutchDate(w.date)) + ' (' + escapeHtml(w.date) + ')</span>' +
-            '<div style="display:flex; align-items:center; gap:10px;">' +
+            '<div class="wh-right">' +
               '<span class="wh-val">' + w.grams + ' g</span>' +
               '<button type="button" class="btn-sm btn-del">Wis</button>' +
             '</div>';
@@ -2805,6 +2908,10 @@
         document.getElementById('weightModal').classList.add('hidden');
       }
 
+      function closeSettingsModal() {
+        document.getElementById('settingsModal').classList.add('hidden');
+      }
+
       /* -------------------------------------------------------------------
          EVENT LISTENERS & INITIALISATIE
          ------------------------------------------------------------------- */
@@ -2815,6 +2922,7 @@
 
         document.getElementById('themeBtn').addEventListener('click', function () {
           state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          saveThemePreference(state.theme);
           applyTheme();
         });
 
@@ -2868,8 +2976,11 @@
         document.getElementById('weightForm').addEventListener('submit', function (e) {
           e.preventDefault();
           var grams = Math.round(Number(document.getElementById('weightGramsInput').value) || 0);
-          var date = document.getElementById('weightDateInput').value || getTodayStr();
-          if (grams < 500 || grams > 20000) return;
+          var date = normalizeDateStr(document.getElementById('weightDateInput').value) || getTodayStr();
+          if (grams < 500 || grams > 20000) {
+            showToast('Vul een gewicht in tussen 500 en 20.000 gram');
+            return;
+          }
           if (!ensureCloudReadyForWrite()) return;
 
           var existingIdx = state.weights.findIndex(function (w) { return w.date === date; });
@@ -2931,7 +3042,7 @@
         document.getElementById('feedForm').addEventListener('submit', function (e) {
           e.preventDefault();
           var editId = document.getElementById('editingFeedId').value;
-          var date = document.getElementById('feedDateInput').value || getTodayStr();
+          var date = normalizeDateStr(document.getElementById('feedDateInput').value) || getTodayStr();
           var time = normalizeTimeStr(document.getElementById('feedTimeInput').value || getNowTimeStr());
           var isOnly = document.getElementById('onlyParticularityCheckbox').value === '1';
           var note = document.getElementById('feedNoteInput').value.trim();
@@ -2942,8 +3053,9 @@
             return;
           }
 
-          var ml = isOnly ? 0 : Math.max(0, Math.round(Number(document.getElementById('feedMlInput').value) || 0));
-          if (!isOnly && (Number.isNaN(ml) || ml < 0 || ml > 500)) {
+          var mlRaw = document.getElementById('feedMlInput').value.trim();
+          var ml = isOnly ? 0 : Math.round(Number(mlRaw));
+          if (!isOnly && (mlRaw === '' || Number.isNaN(ml) || ml < 0 || ml > 500)) {
             setFormError('Vul een geldige hoeveelheid in tussen 0 en 500 ml.');
             return;
           }
@@ -2962,7 +3074,7 @@
             note: note
           };
 
-          // Waarborg dat de combinatie van datum, tijd en voeding altijd uniek blijft
+          // Voorkom dubbele invoer voor dezelfde datum, tijd en hoeveelheid
           var entryKey = getFeedingUniqueKey(entry);
           var hasDuplicate = state.feedings.some(function (f) {
             return f.id !== editId && getFeedingUniqueKey(f) === entryKey;
@@ -2998,14 +3110,10 @@
           document.getElementById('intervalInput').value = state.intervalHours;
           document.getElementById('settingsModal').classList.remove('hidden');
         });
-        document.getElementById('closeSettingsBtn').addEventListener('click', function () {
-          document.getElementById('settingsModal').classList.add('hidden');
-        });
-        document.getElementById('cancelSettingsBtn').addEventListener('click', function () {
-          document.getElementById('settingsModal').classList.add('hidden');
-        });
+        document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+        document.getElementById('cancelSettingsBtn').addEventListener('click', closeSettingsModal);
 
-        // CSV export & import
+        // CSV export & aanvullen
         document.getElementById('exportCsvBtn').addEventListener('click', handleExportCsv);
 
         document.getElementById('importCsvBtn').addEventListener('click', function () {
@@ -3039,7 +3147,7 @@
             intervalHours: state.intervalHours,
             seeded: true
           });
-          document.getElementById('settingsModal').classList.add('hidden');
+          closeSettingsModal();
           renderAll();
           showToast('Instellingen opgeslagen');
         });
@@ -3052,16 +3160,38 @@
           if (typeof cb === 'function') cb();
         });
 
-        // Live voedingstimer elke 30 seconden bijwerken (zonder seconden)
+        // Sluit modals bij tikken op de donkere achtergrond
+        ['feedModal', 'weightModal', 'settingsModal'].forEach(function (modalId) {
+          var overlay = document.getElementById(modalId);
+          overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) {
+              overlay.classList.add('hidden');
+            }
+          });
+        });
+
+        // Sluit modals met de Escape-toets
+        document.addEventListener('keydown', function (e) {
+          if (e.key !== 'Escape') return;
+          if (!document.getElementById('confirmModal').classList.contains('hidden')) {
+            closeConfirm();
+          } else {
+            closeFeedModal();
+            closeWeightModal();
+            closeSettingsModal();
+          }
+        });
+
+        // Live voedingstimer elke 30 seconden verversen (zonder seconden)
         setInterval(renderTimer, 30000);
 
-        // Waarschuwing als het Firebase-module-script na 10s nog niet is opgestart
+        // Waarschuwing als het Firebase-module-script na 10 seconden nog niet is opgestart
         setTimeout(function () {
           if (!window.__firebaseModuleBooted) {
             setSyncStatus(
               'error',
               'Module laadt niet',
-              'Firebase-script is niet gestart. Controleer je internetverbinding, browsercache of een eventuele typfout bij CUSTOM_FIREBASE_CONFIG.'
+              'Firebase-script is niet gestart. Controleer je internetverbinding of browsercache.'
             );
           }
         }, 10000);
@@ -3089,7 +3219,7 @@
           state.weights = Array.isArray(items)
             ? items.map(function (w) {
                 return {
-                  date: String(w.date || ''),
+                  date: normalizeDateStr(w.date) || String(w.date || ''),
                   grams: Math.round(Number(w.grams) || 0)
                 };
               }).filter(function (w) { return w.date && w.grams > 0; })
@@ -3105,6 +3235,9 @@
     })();
   </script>
 
+  <!-- =======================================================================
+       FIREBASE LIVE CLOUD SYNCHRONISATIE (FIRESTORE + ANONIEME AUTH)
+       ======================================================================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -3137,8 +3270,6 @@
     let settingsRef = null;
     let feedingsCol = null;
     let weightsCol = null;
-    let knownFeedingIds = new Set();
-    let knownWeightDates = new Set();
     let unsubscribers = [];
     let isInitializing = false;
     let activeConfigSource = 'onbekend';
@@ -3177,7 +3308,7 @@
       }
     }
 
-    // Voer meerdere Firestore-operaties gecontroleerd in kleine groepjes uit
+    // Voer grotere batches gecontroleerd uit om Firestore-limieten netjes te respecteren
     async function runInChunks(tasks, chunkSize) {
       const size = chunkSize || 20;
       for (let i = 0; i < tasks.length; i += size) {
@@ -3296,7 +3427,7 @@
             bridge.setSyncStatus(
               'off',
               'Lokaal (stel Firebase in)',
-              'PLAK_HIER staat nog in CUSTOM_FIREBASE_CONFIG en er is geen preview-config actief.'
+              'Geen geldige Firebase-configuratie gevonden.'
             );
           }
           return;
@@ -3312,7 +3443,7 @@
           db = getFirestore(firebaseApp);
         }
 
-        // Gebruik bestaande sessie na refresh indien aanwezig, anders anoniem aanmelden
+        // Hergebruik bestaande sessie of meld anoniem aan
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
@@ -3368,14 +3499,11 @@
         unsubscribers.push(onSnapshot(
           feedingsCol,
           (snap) => {
-            const nextIds = new Set();
             const items = [];
             snap.forEach((docSnap) => {
-              nextIds.add(docSnap.id);
               const d = docSnap.data() || {};
               items.push(Object.assign({ id: docSnap.id }, d));
             });
-            knownFeedingIds = nextIds;
             feedingsLoaded = true;
             if (bridge) {
               bridge.applyCloudFeedings(items);
@@ -3392,17 +3520,14 @@
         unsubscribers.push(onSnapshot(
           weightsCol,
           (snap) => {
-            const nextDates = new Set();
             const items = [];
             snap.forEach((docSnap) => {
-              nextDates.add(docSnap.id);
               const d = docSnap.data() || {};
               items.push({
                 date: d.date || docSnap.id,
                 grams: Math.round(Number(d.grams) || 0)
               });
             });
-            knownWeightDates = nextDates;
             weightsLoaded = true;
             if (bridge) {
               bridge.applyCloudWeights(items);
