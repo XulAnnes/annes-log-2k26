@@ -1166,21 +1166,7 @@
       width: 100%;
     }
 
-    .danger-zone {
-      border-top: 1px solid var(--border-soft);
-      padding-top: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .danger-zone p {
-      margin: 0;
-      font-size: 12px;
-      color: var(--text-soft);
-    }
-
-    /* CSV export & import binnen instellingen */
+    /* CSV export & aanvullen binnen instellingen */
     .io-zone {
       border-top: 1px solid var(--border-soft);
       padding-top: 14px;
@@ -1208,13 +1194,6 @@
       gap: 8px;
     }
 
-    .io-import-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-      align-items: center;
-    }
-
     .btn-export {
       width: 100%;
       border: 1px solid var(--teal-border);
@@ -1228,6 +1207,7 @@
     }
 
     .btn-import {
+      width: 100%;
       border: 1px solid var(--border);
       border-radius: 12px;
       background: var(--bg-card-alt);
@@ -1551,15 +1531,15 @@
           </div>
           <div id="formErrorMsg" class="form-error hidden"></div>
         </div>
-
-        <div class="field">
-          <label for="feedNoteInput">Notitie (optioneel)</label>
-          <input type="text" id="feedNoteInput" class="input" maxlength="120" placeholder="Korte opmerking..." />
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" id="cancelFeedBtn" class="btn-secondary">Annuleren</button>
-          <button type="submit" class="btn-primary">Opslaan</button>
+        <!-- CSV export & aanvullen -->
+        <div class="io-zone">
+          <p class="io-title">Backup &amp; aanvullen (CSV)</p>
+          <p class="io-desc">Exporteer de volledige invoerhistorie naar CSV of vul de huidige data aan met een CSV-bestand. Dubbele regels (zelfde datum, tijd en voeding, of bestaande weegdatum) worden automatisch overgeslagen.</p>
+          <div class="io-controls">
+            <button type="button" id="exportCsvBtn" class="btn-export">Exporteer historie naar CSV</button>
+            <button type="button" id="importCsvBtn" class="btn-import">CSV aanvullen (uploaden)</button>
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" class="hidden" />
+          </div>
         </div>
       </form>
     </div>
@@ -1755,25 +1735,25 @@
       }
 
       function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+      function normalizeTimeStr(timeStr) {
+        var raw = String(timeStr || '').trim();
+        var match = raw.match(/^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/);
+        if (match) {
+          var hh = Math.max(0, Math.min(23, Number(match[1]) || 0));
+          var mm = Math.max(0, Math.min(59, Number(match[2]) || 0));
+          return pad2(hh) + ':' + pad2(mm);
+        }
+        return raw || '00:00';
       }
 
-      function isActualFeeding(item) {
-        if (!item) return false;
-        if (item.onlyParticularity) return false;
-        return (Number(item.ml) || 0) > 0;
-      }
-
-      function getRoundedAverageMl() {
-        var actuals = state.feedings.filter(isActualFeeding);
-        if (actuals.length === 0) return 70;
-        var sum = actuals.reduce(function (acc, f) { return acc + (Number(f.ml) || 0); }, 0);
-        var avg = sum / actuals.length;
-        return Math.max(0, Math.round(avg / 5) * 5);
+      // Unieke sleutel op basis van datum, tijd en voeding (ml of losse bijzonderheid)
+      function getFeedingUniqueKey(item) {
+        var datePart = String((item && item.date) || '').trim();
+        var timePart = normalizeTimeStr(item && item.time);
+        var amountPart = (item && item.onlyParticularity)
+          ? 'bijzonderheid'
+          : String(Math.max(0, Math.round(Number(item && item.ml) || 0)));
+        return datePart + '|' + timePart + '|' + amountPart;
       }
 
       function normalizeFeedItem(raw, idx) {
@@ -1783,7 +1763,7 @@
         return {
           id: (raw && raw.id) ? String(raw.id) : ('f-' + idx + '-' + Math.random().toString(36).slice(2, 6)),
           date: (raw && raw.date) ? String(raw.date) : getTodayStr(),
-          time: (raw && raw.time) ? String(raw.time) : '00:00',
+          time: normalizeTimeStr(raw && raw.time),
           ml: mlVal,
           onlyParticularity: onlyPart,
           tags: {
@@ -2163,38 +2143,7 @@
               currentCell = '';
             } else if (ch === '\r') {
               if (next === '\n') {
-                i++;
-              }
-              currentRow.push(currentCell);
-              rows.push(currentRow);
-              currentRow = [];
-              currentCell = '';
-            } else {
-              currentCell += ch;
-            }
-          }
-        }
-
-        if (currentCell.length > 0 || currentRow.length > 0) {
-          currentRow.push(currentCell);
-          rows.push(currentRow);
-        }
-
-        return rows.filter(function (r) {
-          return r.some(function (cell) { return String(cell || '').trim() !== ''; });
-        });
-      }
-
-      function parseBoolFlag(val) {
-        var s = String(val || '').trim().toLowerCase();
-        return s === '1' || s === 'true' || s === 'ja' || s === 'yes' || s === 'waar' || s === 'x';
-      }
-
-      function isValidDateStr(d) {
-        return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '').trim());
-      }
-
-      function processImportedCsvText(csvText, mode) {
+      function processImportedCsvText(csvText) {
         var rows = parseCsvTable(csvText);
         if (rows.length === 0) {
           showToast('CSV-bestand is leeg');
@@ -2235,8 +2184,21 @@
           return '';
         };
 
+        // Registreer bestaande sleutels zodat er geen dubbele waarden (ook niet binnen hetzelfde bestand) worden toegevoegd
+        var existingFeedKeys = new Set();
+        state.feedings.forEach(function (f) {
+          existingFeedKeys.add(getFeedingUniqueKey(f));
+        });
+
+        var existingWeightDates = new Set();
+        state.weights.forEach(function (w) {
+          var d = String((w && w.date) || '').trim();
+          if (d) existingWeightDates.add(d);
+        });
+
         var importedFeedings = [];
         var importedWeights = [];
+        var skippedDuplicates = 0;
 
         for (var r = startIdx; r < rows.length; r++) {
           var row = rows[r];
@@ -2251,12 +2213,17 @@
 
           if (rowType === 'gewicht' || (rowType === '' && gramsNum >= 500 && !getCol(row, ['tijd', 'time']))) {
             if (gramsNum >= 500 && gramsNum <= 20000) {
-              importedWeights.push({ date: dateStr, grams: gramsNum });
+              if (existingWeightDates.has(dateStr)) {
+                skippedDuplicates++;
+              } else {
+                existingWeightDates.add(dateStr);
+                importedWeights.push({ date: dateStr, grams: gramsNum });
+              }
             }
             continue;
           }
 
-          var timeStr = getCol(row, ['tijd', 'time']) || '00:00';
+          var timeStr = normalizeTimeStr(getCol(row, ['tijd', 'time']) || '00:00');
           var mlNum = Math.max(0, Math.round(Number(getCol(row, ['ml', 'hoeveelheid'])) || 0));
           var onlyPartFlag = parseBoolFlag(getCol(row, ['alleen_bijzonderheid', 'only_particularity', 'alleen bijzonderheid']));
           var hasAnyTag = parseBoolFlag(getCol(row, ['vitamines', 'vitamins'])) ||
@@ -2267,7 +2234,7 @@
             onlyPartFlag = true;
           }
 
-          importedFeedings.push(normalizeFeedItem({
+          var candidate = normalizeFeedItem({
             id: 'imp-' + Date.now() + '-' + r + '-' + Math.random().toString(36).slice(2, 5),
             date: dateStr,
             time: timeStr,
@@ -2279,36 +2246,49 @@
               spit: parseBoolFlag(getCol(row, ['gespuugd', 'spit']))
             },
             note: getCol(row, ['notitie', 'note'])
-          }, r));
+          }, r);
+
+          var feedKey = getFeedingUniqueKey(candidate);
+          if (existingFeedKeys.has(feedKey)) {
+            skippedDuplicates++;
+            continue;
+          }
+
+          existingFeedKeys.add(feedKey);
+          importedFeedings.push(candidate);
         }
 
         if (importedFeedings.length === 0 && importedWeights.length === 0) {
-          showToast('Geen geldige regels gevonden in CSV');
+          document.getElementById('settingsModal').classList.add('hidden');
+          if (skippedDuplicates > 0) {
+            showToast('Geen nieuwe regels toegevoegd (' + skippedDuplicates + ' dubbele overgeslagen)', 4000);
+          } else {
+            showToast('Geen geldige regels gevonden in CSV');
+          }
           return;
         }
 
         if (!ensureCloudReadyForWrite()) return;
 
-        if (mode === 'replace') {
-          state.feedings = importedFeedings;
-          state.weights = importedWeights;
-          cloudCall('replaceAll', { feedings: importedFeedings, weights: importedWeights });
-        } else {
-          state.feedings = state.feedings.concat(importedFeedings);
-          importedWeights.forEach(function (nw) {
-            var existingIdx = state.weights.findIndex(function (w) { return w.date === nw.date; });
-            if (existingIdx !== -1) {
-              state.weights[existingIdx].grams = nw.grams;
-            } else {
-              state.weights.push(nw);
-            }
-          });
-          cloudCall('mergeImport', { feedings: importedFeedings, weights: importedWeights });
-        }
+        state.feedings = state.feedings.concat(importedFeedings);
+        state.weights = state.weights.concat(importedWeights);
+        cloudCall('mergeImport', { feedings: importedFeedings, weights: importedWeights });
 
         document.getElementById('settingsModal').classList.add('hidden');
         renderAll();
-        showToast('CSV geïmporteerd (' + importedFeedings.length + ' regels)');
+
+        var summaryParts = [];
+        if (importedFeedings.length > 0) {
+          summaryParts.push(importedFeedings.length + (importedFeedings.length === 1 ? ' nieuwe regel' : ' nieuwe regels'));
+        }
+        if (importedWeights.length > 0) {
+          summaryParts.push(importedWeights.length + (importedWeights.length === 1 ? ' gewicht' : ' gewichten'));
+        }
+        var message = 'Aangevuld: ' + summaryParts.join(' en ');
+        if (skippedDuplicates > 0) {
+          message += ' (' + skippedDuplicates + ' dubbele overgeslagen)';
+        }
+        showToast(message, 4500);
       }
 
       /* -------------------------------------------------------------------
@@ -2952,7 +2932,7 @@
           e.preventDefault();
           var editId = document.getElementById('editingFeedId').value;
           var date = document.getElementById('feedDateInput').value || getTodayStr();
-          var time = document.getElementById('feedTimeInput').value || getNowTimeStr();
+          var time = normalizeTimeStr(document.getElementById('feedTimeInput').value || getNowTimeStr());
           var isOnly = document.getElementById('onlyParticularityCheckbox').value === '1';
           var note = document.getElementById('feedNoteInput').value.trim();
 
@@ -2961,7 +2941,6 @@
             setFormError('Vink ten minste één bijzonderheid aan (💧, 💩 of 🤮).');
             return;
           }
-          if (!ensureCloudReadyForWrite()) return;
 
           var ml = isOnly ? 0 : Math.max(0, Math.round(Number(document.getElementById('feedMlInput').value) || 0));
           if (!isOnly && (Number.isNaN(ml) || ml < 0 || ml > 500)) {
@@ -2982,6 +2961,22 @@
             },
             note: note
           };
+
+          // Waarborg dat de combinatie van datum, tijd en voeding altijd uniek blijft
+          var entryKey = getFeedingUniqueKey(entry);
+          var hasDuplicate = state.feedings.some(function (f) {
+            return f.id !== editId && getFeedingUniqueKey(f) === entryKey;
+          });
+          if (hasDuplicate) {
+            setFormError(
+              isOnly
+                ? 'Er bestaat al een losse bijzonderheid op ' + formatDutchDate(date) + ' om ' + time + '.'
+                : 'Er bestaat al een voeding van ' + ml + ' ml op ' + formatDutchDate(date) + ' om ' + time + '.'
+            );
+            return;
+          }
+
+          if (!ensureCloudReadyForWrite()) return;
 
           if (editId) {
             var idx = state.feedings.findIndex(function (f) { return f.id === editId; });
@@ -3023,11 +3018,10 @@
           var file = e.target.files && e.target.files[0];
           if (!file) return;
 
-          var mode = document.getElementById('importModeSelect').value || 'merge';
           var reader = new FileReader();
           reader.onload = function (ev) {
             var text = ev.target && typeof ev.target.result === 'string' ? ev.target.result : '';
-            processImportedCsvText(text, mode);
+            processImportedCsvText(text);
           };
           reader.onerror = function () {
             showToast('Kon CSV-bestand niet lezen');
@@ -3048,27 +3042,6 @@
           document.getElementById('settingsModal').classList.add('hidden');
           renderAll();
           showToast('Instellingen opgeslagen');
-        });
-
-        // Alle gegevens wissen
-        document.getElementById('clearAllBtn').addEventListener('click', function () {
-          document.getElementById('settingsModal').classList.add('hidden');
-          openConfirm(
-            'Alle gegevens wissen',
-            'Weet je zeker dat je alle voedingen en gewichtsmetingen wilt wissen en de standaardinstellingen wilt herstellen?',
-            'Alles wissen',
-            function () {
-              if (!ensureCloudReadyForWrite()) return;
-              state.mlPerKg = 150;
-              state.intervalHours = 3;
-              state.weights = [];
-              state.feedings = [];
-              state.selectedDate = getTodayStr();
-              cloudCall('clearAll');
-              renderAll();
-              showToast('Alle gegevens gewist');
-            }
-          );
         });
 
         // Bevestigingsmodal
@@ -3140,12 +3113,12 @@
     window.__firebaseModuleBooted = true;
 
     const CUSTOM_FIREBASE_CONFIG = {
-apiKey: "AIzaSyBAE0LUreACkvUMj2T3oVMUavEn5yPau-g",
-  authDomain: "annes-log-2k26.firebaseapp.com",
-  projectId: "annes-log-2k26",
-  storageBucket: "annes-log-2k26.firebasestorage.app",
-  messagingSenderId: "972000179836",
-  appId: "1:972000179836:web:e4e90dd9a7042309547bf9"
+      apiKey: "AIzaSyBAE0LUreACkvUMj2T3oVMUavEn5yPau-g",
+      authDomain: "annes-log-2k26.firebaseapp.com",
+      projectId: "annes-log-2k26",
+      storageBucket: "annes-log-2k26.firebasestorage.app",
+      messagingSenderId: "972000179836",
+      appId: "1:972000179836:web:e4e90dd9a7042309547bf9"
     };
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'annes-log-2k26';
@@ -3277,40 +3250,6 @@ apiKey: "AIzaSyBAE0LUreACkvUMj2T3oVMUavEn5yPau-g",
       (weights || []).forEach((w) => tasks.push(() => cloudState.saveWeight(w)));
       (feedings || []).forEach((f) => tasks.push(() => cloudState.saveFeeding(f)));
       await runInChunks(tasks, 20);
-    };
-
-    cloudState.replaceAll = async ({ feedings, weights }) => {
-      guardAuth();
-      const newFeedIds = new Set((feedings || []).map((f) => sanitizeDocId(f.id)));
-      const newWeightDates = new Set((weights || []).map((w) => sanitizeDocId(w.date)));
-      const deleteTasks = [];
-
-      knownFeedingIds.forEach((oldId) => {
-        if (!newFeedIds.has(oldId)) {
-          deleteTasks.push(() => deleteDoc(doc(feedingsCol, oldId)));
-        }
-      });
-      knownWeightDates.forEach((oldDate) => {
-        if (!newWeightDates.has(oldDate)) {
-          deleteTasks.push(() => deleteDoc(doc(weightsCol, oldDate)));
-        }
-      });
-
-      await runInChunks(deleteTasks, 20);
-      await cloudState.mergeImport({ feedings, weights });
-    };
-
-    cloudState.clearAll = async () => {
-      guardAuth();
-      const deleteTasks = [];
-      knownFeedingIds.forEach((id) => {
-        deleteTasks.push(() => deleteDoc(doc(feedingsCol, id)));
-      });
-      knownWeightDates.forEach((dateId) => {
-        deleteTasks.push(() => deleteDoc(doc(weightsCol, dateId)));
-      });
-      await runInChunks(deleteTasks, 20);
-      await cloudState.saveSettings({ mlPerKg: 150, intervalHours: 3, seeded: true });
     };
 
     async function seedFirestoreIfEmpty() {
