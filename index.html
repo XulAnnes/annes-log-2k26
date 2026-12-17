@@ -1,0 +1,2994 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Flesjes Tracker" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Flesjes Tracker</title>
+
+  <style>
+    /* =====================================================================
+       1. KLEURENPALET (STANDAARD DONKERE NACHTMODUS + LICHTE MODUS)
+       ===================================================================== */
+    :root {
+      --bg-page: #e2e8f0;
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-alt: #f1f5f9;
+      --bg-input: #ffffff;
+      --bg-header: rgba(248, 250, 252, 0.95);
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+
+      --teal: #0d9488;
+      --teal-bg: rgba(13, 148, 136, 0.12);
+      --teal-border: rgba(13, 148, 136, 0.35);
+
+      --amber: #d97706;
+      --amber-solid: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.42);
+
+      --rose: #e11d48;
+      --rose-bg: rgba(225, 29, 72, 0.10);
+      --rose-border: rgba(225, 29, 72, 0.32);
+
+      --poop: #b45309;
+      --poop-bg: rgba(180, 83, 9, 0.12);
+      --poop-border: rgba(180, 83, 9, 0.35);
+
+      --emerald: #059669;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+      --overlay: rgba(15, 23, 42, 0.65);
+    }
+
+    html.dark {
+      --bg-page: #070c17;
+      --bg-app: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-alt: #0f172a;
+      --bg-input: #0f172a;
+      --bg-header: rgba(15, 23, 42, 0.95);
+      --border: #334155;
+      --border-soft: #263449;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+
+      --teal: #2dd4bf;
+      --teal-bg: rgba(45, 212, 191, 0.14);
+      --teal-border: rgba(45, 212, 191, 0.42);
+
+      --amber: #fbbf24;
+      --amber-solid: #f59e0b;
+      --amber-bg: rgba(251, 191, 36, 0.14);
+      --amber-border: rgba(251, 191, 36, 0.40);
+
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.14);
+      --rose-border: rgba(251, 113, 133, 0.38);
+
+      --poop: #f59e0b;
+      --poop-bg: rgba(245, 158, 11, 0.16);
+      --poop-border: rgba(245, 158, 11, 0.42);
+
+      --emerald: #34d399;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --overlay: rgba(2, 6, 23, 0.78);
+    }
+
+    /* =====================================================================
+       2. BASIS & MOBIEL-EERST LAYOUT
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--bg-app);
+      border-left: 1px solid var(--border-soft);
+      border-right: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    /* =====================================================================
+       3. KOPTEKST & TABBLADEN
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg-header);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 12px 16px 10px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn.theme-btn {
+      color: var(--amber);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+      padding: 4px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--teal);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+
+    /* =====================================================================
+       4. KAARTEN & INHOUD
+       ===================================================================== */
+    .app-main {
+      flex: 1;
+      padding: 14px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-view {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+
+    /* Datumkiezer */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+    }
+
+    .date-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .date-btn:active {
+      transform: scale(0.95);
+    }
+
+    .date-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .date-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--text-main);
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 10px;
+    }
+
+    .date-label svg {
+      color: var(--teal);
+    }
+
+    .sr-date {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .today-badge {
+      border: 1px solid var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Live Voedingstimer (zonder seconden) */
+    .timer-card {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid #334155;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .timer-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fbbf24;
+    }
+
+    .timer-main {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 3px;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .timer-next {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: right;
+      min-width: 112px;
+      flex-shrink: 0;
+    }
+
+    .timer-next-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #2dd4bf;
+    }
+
+    .timer-next-time {
+      display: block;
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-next-count {
+      display: block;
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-next-count.soon {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    /* Gedronken op deze dag */
+    .summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .summary-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .summary-figures {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 3px;
+    }
+
+    .summary-big {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-goal {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .summary-note {
+      font-size: 11px;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .summary-pill {
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal);
+      border-radius: 12px;
+      padding: 6px 10px;
+      text-align: right;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .summary-pill span {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-soft);
+      margin-top: 12px;
+      padding: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fbbf24 0%, #2dd4bf 100%);
+      transition: width 0.35s ease;
+    }
+
+    .summary-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 12px;
+      gap: 8px;
+    }
+
+    .summary-rem {
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .summary-rem.done {
+      color: var(--emerald);
+    }
+
+    .summary-count {
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    /* Drie snelle actieknoppen */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .action-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 86px;
+      padding: 12px 6px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-btn-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .action-btn.action-feed {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+    }
+
+    .action-btn.action-feed .action-btn-icon {
+      background: var(--amber-solid);
+      color: #0f172a;
+    }
+
+    .action-btn.action-part {
+      background: var(--rose-bg);
+      border-color: var(--rose-border);
+    }
+
+    .action-btn.action-part .action-btn-icon {
+      background: var(--rose-bg);
+      border: 1px solid var(--rose-border);
+      color: var(--rose);
+    }
+
+    .action-btn.action-weight {
+      background: var(--teal-bg);
+      border-color: var(--teal-border);
+    }
+
+    .action-btn.action-weight .action-btn-icon {
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal);
+    }
+
+    /* Sectiekop & Knoppen */
+    .section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 2px;
+      padding: 0 2px;
+    }
+
+    .section-row h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .add-btn {
+      border: none;
+      border-radius: 12px;
+      background: var(--amber-solid);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 9px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    }
+
+    .add-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Voedingslijst */
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .feed-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .feed-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .feed-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .feed-time {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 7px 9px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--text-main);
+      min-width: 60px;
+      text-align: center;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .feed-amount-line {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .feed-ml {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--amber);
+    }
+
+    .feed-unit {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .feed-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .feed-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-sm {
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 10px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+    }
+
+    .btn-edit {
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+    }
+
+    .btn-del {
+      background: var(--rose-bg);
+      border-color: var(--rose-border);
+      color: var(--rose);
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .badge-vit {
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal);
+    }
+
+    .badge-poop {
+      background: var(--poop-bg);
+      border: 1px solid var(--poop-border);
+      color: var(--poop);
+    }
+
+    .badge-spit {
+      background: var(--rose-bg);
+      border: 1px solid var(--rose-border);
+      color: var(--rose);
+    }
+
+    .badge-only {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .ml-adjust-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 48px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .step-btn:active {
+      transform: scale(0.95);
+      border-color: var(--amber);
+    }
+
+    .only-toggle-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      cursor: pointer;
+    }
+
+    .only-toggle-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--teal);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .form-error {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--rose);
+      margin-top: 2px;
+    }
+
+    .empty-box {
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .empty-box strong {
+      display: block;
+      color: var(--text-main);
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    /* Tab 2: Alle dagen */
+    .day-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .day-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 6px 4px 4px;
+      border-bottom: 1px solid var(--border-soft);
+      gap: 8px;
+    }
+
+    .day-group-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .day-group-title span {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-soft);
+    }
+
+    .day-group-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--teal);
+      white-space: nowrap;
+    }
+
+    /* Tab 3: Grafieken */
+    .chart-title {
+      margin: 0 0 2px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .chart-sub {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .svg-wrap {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--text-soft);
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .legend-dash {
+      width: 14px;
+      height: 0;
+      border-top: 2px dashed var(--amber);
+      display: inline-block;
+    }
+
+    .weight-history-list {
+      margin-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .wh-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 8px 11px;
+      font-size: 13px;
+    }
+
+    .wh-date {
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .wh-val {
+      color: var(--teal);
+      font-weight: 800;
+    }
+
+    /* =====================================================================
+       5. MODALS & TOAST
+       ===================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--overlay);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 520px) {
+      .modal-overlay {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+    }
+
+    @media (min-width: 520px) {
+      .modal-panel {
+        border-radius: 22px;
+      }
+    }
+
+    .modal-panel.compact {
+      max-width: 380px;
+      border-radius: 20px;
+      margin: 16px;
+      align-self: center;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 16px 18px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .field-help {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .input:focus {
+      border-color: var(--amber);
+    }
+
+    .tag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tag-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 11px 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tag-btn.active-vit {
+      background: var(--teal-bg);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .tag-btn.active-poop {
+      background: var(--poop-bg);
+      border-color: var(--poop);
+      color: var(--poop);
+    }
+
+    .tag-btn.active-spit {
+      background: var(--rose-bg);
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      background: var(--amber-solid);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 13px 16px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 13px 16px;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      border: 1px solid var(--rose-border);
+      border-radius: 12px;
+      background: var(--rose-bg);
+      color: var(--rose);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .danger-zone {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .danger-zone p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    /* CSV export & import binnen instellingen */
+    .io-zone {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .io-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .io-desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .io-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .io-import-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-export {
+      width: 100%;
+      border: 1px solid var(--teal-border);
+      border-radius: 12px;
+      background: var(--teal-bg);
+      color: var(--teal);
+      font-weight: 800;
+      font-size: 13px;
+      padding: 11px 14px;
+      cursor: pointer;
+    }
+
+    .btn-import {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 13px;
+      padding: 11px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 90;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- KOPTEKST -->
+    <header class="app-header">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 2h4"/>
+              <path d="M12 2v3"/>
+              <path d="M9 5h6l1 3H8l1-3Z"/>
+              <rect x="7" y="8" width="10" height="13" rx="3"/>
+              <path d="M7 13h4"/>
+              <path d="M7 17h3"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Flesjes Tracker</h1>
+            <p>Kunstvoeding &amp; groei</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="themeBtn" class="icon-btn theme-btn" aria-label="Wissel donkere of lichte modus" title="Thema wisselen">
+            <svg id="sunIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg id="moonIcon" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </button>
+
+          <button type="button" id="openSettingsBtn" class="icon-btn" aria-label="Instellingen" title="Instellingen">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- DRIE TABBLADEN -->
+      <nav class="tabs" aria-label="Hoofdnavigatie">
+        <button type="button" id="tabTodayBtn" class="tab-btn active">Vandaag</button>
+        <button type="button" id="tabAllBtn" class="tab-btn">Alle dagen</button>
+        <button type="button" id="tabChartsBtn" class="tab-btn">Grafieken</button>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <!-- =================================================================
+           TAB 1: VANDAAG
+           ================================================================= -->
+      <div id="viewToday" class="tab-view">
+        <!-- Datumkiezer -->
+        <section class="date-nav" aria-label="Datum kiezen">
+          <button type="button" id="prevDayBtn" class="date-btn" aria-label="Vorige dag">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+
+          <div class="date-center">
+            <label for="datePickerInput" class="date-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <span id="selectedDateLabel">Vandaag</span>
+            </label>
+            <input type="date" id="datePickerInput" class="sr-date" />
+            <button type="button" id="jumpTodayBtn" class="today-badge hidden">Vandaag</button>
+          </div>
+
+          <button type="button" id="nextDayBtn" class="date-btn" aria-label="Volgende dag">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </section>
+
+        <!-- Live voedingstimer (zonder seconden) -->
+        <section class="card timer-card" aria-live="polite">
+          <div>
+            <div class="timer-eyebrow">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Laatste voeding
+            </div>
+            <div id="lastFeedAgo" class="timer-main">Nog geen voeding</div>
+            <div id="lastFeedDetail" class="timer-sub">Voeg de eerste voeding toe</div>
+          </div>
+
+          <div class="timer-next">
+            <span class="timer-next-label">Volgende voeding</span>
+            <span id="nextFeedTime" class="timer-next-time">--:--</span>
+            <span id="nextFeedCountdown" class="timer-next-count">elke 3 uur</span>
+          </div>
+        </section>
+
+        <!-- Gedronken op deze dag -->
+        <section class="card">
+          <div class="summary-top">
+            <div>
+              <div class="summary-title">Gedronken op deze dag</div>
+              <div class="summary-figures">
+                <span id="totalDrunkMl" class="summary-big">0</span>
+                <span class="summary-goal">/ <span id="dailyGoalMl">561</span> ml</span>
+              </div>
+              <div class="summary-note">milliliter inclusief water en poeder</div>
+            </div>
+          </div>
+
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+
+          <div class="summary-bottom">
+            <span id="remainingText" class="summary-rem">Nog 561 ml te gaan</span>
+            <span id="feedCountText" class="summary-count">0 voedingen</span>
+          </div>
+        </section>
+
+        <!-- Drie snelle actieknoppen -->
+        <section class="quick-actions" aria-label="Snelle acties">
+          <button type="button" id="addFeedBtn" class="action-btn action-feed">
+            <span class="action-btn-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 2h4"/>
+                <path d="M12 2v3"/>
+                <path d="M9 5h6l1 3H8l1-3Z"/>
+                <rect x="7" y="8" width="10" height="13" rx="3"/>
+                <path d="M7 13h4"/>
+              </svg>
+            </span>
+            <span>Voeding toevoegen</span>
+          </button>
+
+          <button type="button" id="addParticularityBtn" class="action-btn action-part">
+            <span class="action-btn-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z"/>
+                <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>
+              </svg>
+            </span>
+            <span>Bijzonderheid doorgeven</span>
+          </button>
+
+          <button type="button" id="openWeightModalBtn" class="action-btn action-weight">
+            <span class="action-btn-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3"/>
+                <path d="M8 10a4 4 0 0 1 8 0"/>
+                <line x1="12" y1="10" x2="14.5" y2="7.5"/>
+                <line x1="7" y1="16" x2="17" y2="16"/>
+              </svg>
+            </span>
+            <span>Gewicht aanpassen</span>
+          </button>
+        </section>
+
+        <!-- Sectie Voedingen -->
+        <section style="display:flex; flex-direction:column; gap:10px;">
+          <div class="section-row">
+            <h2>Voedingen</h2>
+          </div>
+
+          <div id="todayFeedList" class="feed-list"></div>
+
+          <div id="todayEmptyBox" class="empty-box hidden">
+            <strong>Geen voedingen op deze dag</strong>
+            Tik op <strong>+ Voeding toevoegen</strong> om een voeding vast te leggen.
+          </div>
+        </section>
+      </div>
+
+      <!-- =================================================================
+           TAB 2: ALLE DAGEN
+           ================================================================= -->
+      <div id="viewAll" class="tab-view hidden">
+        <div class="section-row">
+          <div>
+            <h2>Alle dagen</h2>
+            <div id="allDaysMeta" style="font-size:12px; color:var(--text-soft);">0 voedingen totaal</div>
+          </div>
+          <button type="button" id="addFeedAllBtn" class="add-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Voeding toevoegen
+          </button>
+        </div>
+
+        <div id="allDaysList"></div>
+
+        <div id="allEmptyBox" class="empty-box hidden">
+          <strong>Nog geen voedingen opgeslagen</strong>
+          Voeg een voeding toe via de knop hierboven.
+        </div>
+      </div>
+
+      <!-- =================================================================
+           TAB 3: GRAFIEKEN
+           ================================================================= -->
+      <div id="viewCharts" class="tab-view hidden">
+        <!-- Grafiek 1: Gewichtsontwikkeling -->
+        <section class="card">
+          <h2 class="chart-title">Gewichtsontwikkeling (gram)</h2>
+          <p class="chart-sub">Alle gewichtsmetingen gesorteerd op datum</p>
+          <div id="weightChartWrap" class="svg-wrap"></div>
+          <div class="weight-history-list" id="weightHistoryList"></div>
+        </section>
+
+        <!-- Grafiek 2: Voedingen per dag -->
+        <section class="card">
+          <h2 class="chart-title">Voedingen per dag (ml incl. water &amp; poeder)</h2>
+          <p class="chart-sub">Dagtotaal vergeleken met het huidige dagdoel</p>
+          <div id="feedChartWrap" class="svg-wrap"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--teal);"></span> Dagtotaal (ml)</span>
+            <span class="legend-item"><span class="legend-dash"></span> Dagdoel (<span id="chartGoalLabel">561</span> ml)</span>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       MODAL 1: VOEDING TOEVOEGEN / BEWERKEN
+       ======================================================================= -->
+  <div id="feedModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="feedModalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="feedModalTitle">Voeding toevoegen</h3>
+        <button type="button" id="closeFeedModalBtn" class="icon-btn" aria-label="Sluiten">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="feedForm" class="modal-body">
+        <input type="hidden" id="editingFeedId" value="" />
+
+        <div class="field-row">
+          <div class="field">
+            <label for="feedDateInput">Datum</label>
+            <input type="date" id="feedDateInput" class="input" required />
+          </div>
+          <div class="field">
+            <label for="feedTimeInput">Tijdstip</label>
+            <input type="time" id="feedTimeInput" class="input" required />
+          </div>
+        </div>
+
+        <input type="hidden" id="onlyParticularityCheckbox" value="0" />
+
+        <div id="mlFieldGroup" class="field">
+          <label for="feedMlInput">Hoeveelheid in milliliter (inclusief water en poeder)</label>
+          <div class="ml-adjust-wrap">
+            <button type="button" id="minus5Btn" class="step-btn" aria-label="Verlaag met 5 ml">-5</button>
+            <input type="number" id="feedMlInput" class="input" min="0" max="500" step="1" inputmode="numeric" placeholder="bijv. 70" required style="text-align:center;" />
+            <button type="button" id="plus5Btn" class="step-btn" aria-label="Verhoog met 5 ml">+5</button>
+          </div>
+          <div id="avgHintText" class="field-help">Gemiddelde afgerond op 5 ml</div>
+        </div>
+
+        <div class="field">
+          <label>Bijzonderheden</label>
+          <div class="tag-grid">
+            <button type="button" id="tagVitaminsBtn" class="tag-btn" aria-pressed="false">
+              <span style="font-size:17px; line-height:1;" aria-hidden="true">💧</span>
+              <span>Vitamines</span>
+            </button>
+
+            <button type="button" id="tagPoopBtn" class="tag-btn" aria-pressed="false">
+              <span style="font-size:17px; line-height:1;" aria-hidden="true">💩</span>
+              <span>Poepluier</span>
+            </button>
+
+            <button type="button" id="tagSpitBtn" class="tag-btn" aria-pressed="false">
+              <span style="font-size:17px; line-height:1;" aria-hidden="true">🤮</span>
+              <span>Gespuugd</span>
+            </button>
+          </div>
+          <div id="formErrorMsg" class="form-error hidden"></div>
+        </div>
+
+        <div class="field">
+          <label for="feedNoteInput">Notitie (optioneel)</label>
+          <input type="text" id="feedNoteInput" class="input" maxlength="120" placeholder="Korte opmerking..." />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelFeedBtn" class="btn-secondary">Annuleren</button>
+          <button type="submit" class="btn-primary">Opslaan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL: GEWICHT AANPASSEN
+       ======================================================================= -->
+  <div id="weightModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="weightModalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="weightModalTitle">Gewicht aanpassen</h3>
+        <button type="button" id="closeWeightModalBtn" class="icon-btn" aria-label="Sluiten">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="weightForm" class="modal-body">
+        <div class="field-help">
+          Meest recent: <strong id="latestWeightText" style="color:var(--teal);">3740 g</strong> (<span id="latestWeightDateText">14 dec</span>)
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="weightGramsInput">Gewicht (gram)</label>
+            <input type="number" id="weightGramsInput" class="input" min="500" max="20000" step="1" inputmode="numeric" required />
+          </div>
+          <div class="field">
+            <label for="weightDateInput">Datum</label>
+            <input type="date" id="weightDateInput" class="input" required />
+          </div>
+        </div>
+
+        <div class="field-help">Het dagdoel wordt automatisch herberekend op basis van de meest recente meting.</div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelWeightBtn" class="btn-secondary">Annuleren</button>
+          <button type="submit" class="btn-primary">Opslaan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL 2: INSTELLINGEN
+       ======================================================================= -->
+  <div id="settingsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="settingsModalTitle">Instellingen</h3>
+        <button type="button" id="closeSettingsBtn" class="icon-btn" aria-label="Sluiten">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="settingsForm" class="modal-body">
+        <div class="field">
+          <label for="factorInput">Voedingsfactor (ml per kg per 24 uur)</label>
+          <input type="number" id="factorInput" class="input" min="50" max="250" step="5" inputmode="numeric" required />
+          <div class="field-help">Standaard 150 ml/kg/24u.</div>
+        </div>
+
+        <div class="field">
+          <label for="intervalInput">Verwacht interval tussen voedingen (uren)</label>
+          <input type="number" id="intervalInput" class="input" min="1" max="8" step="0.5" inputmode="decimal" required />
+          <div class="field-help">Standaard 3 uur.</div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelSettingsBtn" class="btn-secondary">Annuleren</button>
+          <button type="submit" class="btn-primary">Opslaan</button>
+        </div>
+
+        <!-- CSV export & import -->
+        <div class="io-zone">
+          <p class="io-title">Backup &amp; herstel (CSV)</p>
+          <p class="io-desc">Exporteer de volledige invoerhistorie (voedingen, bijzonderheden en gewichten) naar CSV of upload een eerder geëxporteerd CSV-bestand.</p>
+          <div class="io-controls">
+            <button type="button" id="exportCsvBtn" class="btn-export">Exporteer historie naar CSV</button>
+            <div class="io-import-row">
+              <select id="importModeSelect" class="input" aria-label="Importmanier kiezen" style="padding:10px 12px; font-size:13px;">
+                <option value="merge">Toevoegen aan huidige data</option>
+                <option value="replace">Huidige data vervangen</option>
+              </select>
+              <button type="button" id="importCsvBtn" class="btn-import">CSV uploaden</button>
+            </div>
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" class="hidden" />
+          </div>
+        </div>
+
+        <div class="danger-zone">
+          <p>Wis alle voedingen, gewichtsmetingen en herstel de standaardinstellingen.</p>
+          <button type="button" id="clearAllBtn" class="btn-danger">Alle gegevens wissen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL 3: EIGEN BEVESTIGINGSMODAL
+       ======================================================================= -->
+  <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-panel compact">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Bevestigen</h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="margin:0; font-size:14px; color:var(--text-muted);"></p>
+        <div class="modal-footer">
+          <button type="button" id="confirmCancelBtn" class="btn-secondary" style="flex:1;">Annuleren</button>
+          <button type="button" id="confirmOkBtn" class="btn-danger" style="flex:1;">Verwijderen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'senna_flesjes_v4';
+      var LEGACY_KEY = 'senna_flesjes_v3';
+
+      var state = {
+        activeTab: 'today',
+        theme: 'dark',
+        mlPerKg: 150,
+        intervalHours: 3,
+        selectedDate: getTodayStr(),
+        weights: [],
+        feedings: []
+      };
+
+      var formTags = { vitamins: false, poop: false, spit: false };
+      var confirmCallback = null;
+      var toastTimer = null;
+      var weightSavedTimer = null;
+
+      function isActualFeeding(item) {
+        if (!item) return false;
+        if (item.onlyParticularity) return false;
+        return (Number(item.ml) || 0) > 0;
+      }
+
+      function getRoundedAverageMl() {
+        var actuals = state.feedings.filter(isActualFeeding);
+        if (actuals.length === 0) return 70;
+        var sum = actuals.reduce(function (acc, f) { return acc + (Number(f.ml) || 0); }, 0);
+        var avg = sum / actuals.length;
+        return Math.max(0, Math.round(avg / 5) * 5);
+      }
+
+      function normalizeFeedItem(raw, idx) {
+        var tags = raw && raw.tags ? raw.tags : {};
+        var onlyPart = Boolean(raw && raw.onlyParticularity);
+        var mlVal = onlyPart ? 0 : Math.max(0, Math.round(Number(raw && raw.ml) || 0));
+        return {
+          id: (raw && raw.id) ? String(raw.id) : ('f-' + idx + '-' + Math.random().toString(36).slice(2, 6)),
+          date: (raw && raw.date) ? String(raw.date) : getTodayStr(),
+          time: (raw && raw.time) ? String(raw.time) : '00:00',
+          ml: mlVal,
+          onlyParticularity: onlyPart,
+          tags: {
+            vitamins: Boolean(tags.vitamins),
+            poop: Boolean(tags.poop),
+            spit: Boolean(tags.spit)
+          },
+          note: (raw && raw.note) ? String(raw.note) : ''
+        };
+      }
+
+      function migrateFromV3(v3Parsed) {
+        if (!v3Parsed || typeof v3Parsed !== 'object') return null;
+        var weights = Array.isArray(v3Parsed.weights) ? v3Parsed.weights.map(function (w) {
+          return { date: String(w.date), grams: Math.round(Number(w.grams) || 0) };
+        }).filter(function (w) { return w.date && w.grams > 0; }) : [];
+        var feedings = Array.isArray(v3Parsed.feedings) ? v3Parsed.feedings.map(normalizeFeedItem) : [];
+        return {
+          theme: (v3Parsed.theme === 'light' || v3Parsed.theme === 'dark') ? v3Parsed.theme : 'dark',
+          mlPerKg: (typeof v3Parsed.mlPerKg === 'number' && v3Parsed.mlPerKg > 0) ? v3Parsed.mlPerKg : 150,
+          intervalHours: (typeof v3Parsed.intervalHours === 'number' && v3Parsed.intervalHours > 0) ? v3Parsed.intervalHours : 3,
+          weights: weights,
+          feedings: feedings
+        };
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function getTodayStr() {
+        var d = new Date();
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      }
+
+      function getNowTimeStr() {
+        var d = new Date();
+        return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      }
+
+      function shiftDate(dateStr, delta) {
+        var p = dateStr.split('-').map(Number);
+        var d = new Date(p[0], p[1] - 1, p[2]);
+        d.setDate(d.getDate() + delta);
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      }
+
+      function formatDutchDate(dateStr) {
+        var today = getTodayStr();
+        if (dateStr === today) return 'Vandaag';
+        if (dateStr === shiftDate(today, -1)) return 'Gisteren';
+        if (dateStr === shiftDate(today, 1)) return 'Morgen';
+        var p = dateStr.split('-').map(Number);
+        var d = new Date(p[0], p[1] - 1, p[2]);
+        var months = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+        var days = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+        return days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()];
+      }
+
+      function formatShortDate(dateStr) {
+        var p = dateStr.split('-').map(Number);
+        var months = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+        return p[2] + ' ' + months[p[1] - 1];
+      }
+
+      function toTimestamp(dateStr, timeStr) {
+        var dp = (dateStr || getTodayStr()).split('-').map(Number);
+        var tp = (timeStr || '00:00').split(':').map(Number);
+        return new Date(dp[0], dp[1] - 1, dp[2], tp[0] || 0, tp[1] || 0, 0, 0).getTime();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getSortedWeights() {
+        return state.weights.slice().sort(function (a, b) {
+          return a.date.localeCompare(b.date);
+        });
+      }
+
+      function getLatestWeight() {
+        if (state.weights.length === 0) {
+          return { date: getTodayStr(), grams: 3740 };
+        }
+        var sorted = getSortedWeights();
+        return sorted[sorted.length - 1];
+      }
+
+      function getDailyGoalMl() {
+        var latest = getLatestWeight();
+        return Math.round((latest.grams / 1000) * state.mlPerKg);
+      }
+
+      /* -------------------------------------------------------------------
+         STANDAARD INGELADEN DATA (GEWICHTEN & VOEDINGEN)
+         ------------------------------------------------------------------- */
+      function seedInitialData() {
+        state.weights = [
+          { date: '2026-12-03', grams: 3732 },
+          { date: '2026-12-14', grams: 3740 }
+        ];
+
+        var rawFeedings = [
+          // 2026-12-10
+          ['2026-12-10', '14:00', 70, 0, 0, 0],
+          ['2026-12-10', '17:00', 70, 0, 0, 0],
+          ['2026-12-10', '20:00', 65, 0, 0, 0],
+          ['2026-12-10', '23:00', 80, 0, 0, 0],
+          // 2026-12-11
+          ['2026-12-11', '05:30', 80, 0, 0, 0],
+          ['2026-12-11', '10:00', 50, 0, 0, 0],
+          ['2026-12-11', '13:15', 90, 0, 0, 0],
+          ['2026-12-11', '16:14', 40, 0, 0, 0],
+          ['2026-12-11', '19:15', 90, 0, 0, 0],
+          ['2026-12-11', '23:30', 90, 0, 0, 0],
+          // 2026-12-12
+          ['2026-12-12', '01:45', 50, 0, 0, 0],
+          ['2026-12-12', '09:00', 65, 0, 0, 0],
+          ['2026-12-12', '12:45', 90, 0, 0, 0],
+          ['2026-12-12', '15:45', 65, 0, 0, 0],
+          ['2026-12-12', '20:15', 80, 0, 0, 0],
+          // 2026-12-13
+          ['2026-12-13', '00:00', 80, 0, 0, 0],
+          ['2026-12-13', '01:30', 30, 0, 0, 0],
+          ['2026-12-13', '05:45', 90, 0, 0, 0],
+          ['2026-12-13', '10:15', 90, 0, 0, 0],
+          ['2026-12-13', '13:00', 60, 0, 0, 0],
+          ['2026-12-13', '16:45', 90, 0, 0, 0],
+          ['2026-12-13', '20:45', 60, 0, 0, 0],
+          // 2026-12-14
+          ['2026-12-14', '00:45', 90, 1, 1, 0],
+          ['2026-12-14', '05:45', 70, 0, 1, 0],
+          ['2026-12-14', '10:15', 90, 0, 0, 0],
+          ['2026-12-14', '12:30', 50, 0, 0, 0],
+          ['2026-12-14', '13:30', 40, 0, 0, 0],
+          ['2026-12-14', '15:15', 30, 0, 1, 0],
+          ['2026-12-14', '15:45', 35, 0, 0, 0],
+          ['2026-12-14', '18:45', 60, 0, 0, 0],
+          ['2026-12-14', '21:45', 90, 0, 1, 0],
+          // 2026-12-15
+          ['2026-12-15', '00:45', 60, 0, 0, 0],
+          ['2026-12-15', '03:45', 70, 0, 0, 0],
+          ['2026-12-15', '08:30', 70, 1, 0, 0],
+          ['2026-12-15', '12:45', 65, 0, 0, 0],
+          ['2026-12-15', '16:00', 75, 0, 0, 0],
+          ['2026-12-15', '19:30', 80, 0, 1, 0],
+          ['2026-12-15', '23:15', 80, 0, 0, 0],
+          // 2026-12-16
+          ['2026-12-16', '03:15', 60, 0, 1, 0],
+          ['2026-12-16', '07:15', 90, 0, 0, 0],
+          ['2026-12-16', '12:00', 85, 0, 0, 0],
+          ['2026-12-16', '13:45', 25, 0, 0, 0],
+          ['2026-12-16', '16:30', 65, 0, 0, 0],
+          ['2026-12-16', '19:45', 80, 0, 0, 0],
+          ['2026-12-16', '23:00', 50, 0, 0, 0],
+          // 2026-12-17
+          ['2026-12-17', '00:15', 40, 0, 0, 0],
+          ['2026-12-17', '03:15', 65, 0, 0, 0],
+          ['2026-12-17', '08:15', 70, 0, 0, 0],
+          ['2026-12-17', '11:15', 50, 1, 0, 0]
+        ];
+
+        state.feedings = rawFeedings.map(function (r, idx) {
+          return {
+            id: 'seed-' + idx,
+            date: r[0],
+            time: r[1],
+            ml: r[2],
+            onlyParticularity: false,
+            tags: {
+              vitamins: Boolean(r[3]),
+              poop: Boolean(r[4]),
+              spit: Boolean(r[5])
+            },
+            note: ''
+          };
+        });
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed.theme === 'light' || parsed.theme === 'dark') state.theme = parsed.theme;
+            if (typeof parsed.mlPerKg === 'number' && parsed.mlPerKg > 0) state.mlPerKg = parsed.mlPerKg;
+            if (typeof parsed.intervalHours === 'number' && parsed.intervalHours > 0) state.intervalHours = parsed.intervalHours;
+            if (Array.isArray(parsed.weights)) state.weights = parsed.weights;
+            if (Array.isArray(parsed.feedings)) state.feedings = parsed.feedings.map(normalizeFeedItem);
+            return;
+          }
+
+          var legacyRaw = localStorage.getItem(LEGACY_KEY);
+          if (legacyRaw) {
+            var migrated = migrateFromV3(JSON.parse(legacyRaw));
+            if (migrated) {
+              state.theme = migrated.theme;
+              state.mlPerKg = migrated.mlPerKg;
+              state.intervalHours = migrated.intervalHours;
+              state.weights = migrated.weights;
+              state.feedings = migrated.feedings;
+              saveState();
+              return;
+            }
+          }
+
+          seedInitialData();
+          saveState();
+        } catch (err) {
+          seedInitialData();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            theme: state.theme,
+            mlPerKg: state.mlPerKg,
+            intervalHours: state.intervalHours,
+            weights: state.weights,
+            feedings: state.feedings
+          }));
+        } catch (err) {
+          // Negeer opslagfouten in beperkte sandbox-omgevingen
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         UI HELPERS
+         ------------------------------------------------------------------- */
+      function applyTheme() {
+        var isDark = state.theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
+        document.getElementById('moonIcon').classList.toggle('hidden', isDark);
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('show');
+        }, 2200);
+      }
+
+      function openConfirm(title, message, okLabel, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        document.getElementById('confirmOkBtn').textContent = okLabel || 'Verwijderen';
+        confirmCallback = onConfirm;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        confirmCallback = null;
+        document.getElementById('confirmModal').classList.add('hidden');
+      }
+
+      /* -------------------------------------------------------------------
+         CSV EXPORT & IMPORT (VOLLEDIGE HISTORIE)
+         ------------------------------------------------------------------- */
+      function escapeCsvCell(value) {
+        var str = value === undefined || value === null ? '' : String(value);
+        if (/[",\n\r;]/.test(str)) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      }
+
+      function buildCsvContent() {
+        var headers = [
+          'type',
+          'datum',
+          'tijd',
+          'ml',
+          'alleen_bijzonderheid',
+          'vitamines',
+          'poepluier',
+          'gespuugd',
+          'gewicht_gram',
+          'notitie'
+        ];
+        var lines = [headers.map(escapeCsvCell).join(',')];
+
+        var sortedWeights = getSortedWeights();
+        sortedWeights.forEach(function (w) {
+          lines.push([
+            'gewicht',
+            w.date,
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            Math.round(Number(w.grams) || 0),
+            ''
+          ].map(escapeCsvCell).join(','));
+        });
+
+        var sortedFeedings = state.feedings.slice().sort(function (a, b) {
+          var da = (a.date || '').localeCompare(b.date || '');
+          if (da !== 0) return da;
+          return (a.time || '').localeCompare(b.time || '');
+        });
+
+        sortedFeedings.forEach(function (f) {
+          var tags = f.tags || {};
+          lines.push([
+            'voeding',
+            f.date,
+            f.time,
+            f.onlyParticularity ? 0 : (Number(f.ml) || 0),
+            f.onlyParticularity ? 1 : 0,
+            tags.vitamins ? 1 : 0,
+            tags.poop ? 1 : 0,
+            tags.spit ? 1 : 0,
+            '',
+            f.note || ''
+          ].map(escapeCsvCell).join(','));
+        });
+
+        return lines.join('\r\n');
+      }
+
+      function handleExportCsv() {
+        try {
+          var csv = buildCsvContent();
+          var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = 'flesjes-tracker-historie-' + getTodayStr() + '.csv';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          showToast('CSV-bestand gedownload');
+        } catch (err) {
+          showToast('Export mislukt op dit toestel');
+        }
+      }
+
+      function detectCsvDelimiter(text) {
+        var firstLine = (text.split(/\r?\n/)[0] || '');
+        var commas = (firstLine.match(/,/g) || []).length;
+        var semis = (firstLine.match(/;/g) || []).length;
+        return semis > commas ? ';' : ',';
+      }
+
+      function parseCsvTable(text) {
+        var cleanText = String(text || '').replace(/^\uFEFF/, '');
+        var delimiter = detectCsvDelimiter(cleanText);
+        var rows = [];
+        var currentRow = [];
+        var currentCell = '';
+        var inQuotes = false;
+
+        for (var i = 0; i < cleanText.length; i++) {
+          var ch = cleanText[i];
+          var next = cleanText[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              currentCell += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              currentCell += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === delimiter) {
+              currentRow.push(currentCell);
+              currentCell = '';
+            } else if (ch === '\n') {
+              currentRow.push(currentCell);
+              rows.push(currentRow);
+              currentRow = [];
+              currentCell = '';
+            } else if (ch === '\r') {
+              if (next === '\n') {
+                i++;
+              }
+              currentRow.push(currentCell);
+              rows.push(currentRow);
+              currentRow = [];
+              currentCell = '';
+            } else {
+              currentCell += ch;
+            }
+          }
+        }
+
+        if (currentCell.length > 0 || currentRow.length > 0) {
+          currentRow.push(currentCell);
+          rows.push(currentRow);
+        }
+
+        return rows.filter(function (r) {
+          return r.some(function (cell) { return String(cell || '').trim() !== ''; });
+        });
+      }
+
+      function parseBoolFlag(val) {
+        var s = String(val || '').trim().toLowerCase();
+        return s === '1' || s === 'true' || s === 'ja' || s === 'yes' || s === 'waar' || s === 'x';
+      }
+
+      function isValidDateStr(d) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '').trim());
+      }
+
+      function processImportedCsvText(csvText, mode) {
+        var rows = parseCsvTable(csvText);
+        if (rows.length === 0) {
+          showToast('CSV-bestand is leeg');
+          return;
+        }
+
+        var headerMap = {};
+        var startIdx = 0;
+        var firstCellsLower = rows[0].map(function (c) { return String(c || '').trim().toLowerCase(); });
+
+        if (firstCellsLower.indexOf('datum') !== -1 || firstCellsLower.indexOf('date') !== -1 || firstCellsLower.indexOf('type') !== -1) {
+          firstCellsLower.forEach(function (name, idx) {
+            headerMap[name] = idx;
+          });
+          startIdx = 1;
+        } else {
+          headerMap = {
+            type: 0,
+            datum: 1,
+            tijd: 2,
+            ml: 3,
+            alleen_bijzonderheid: 4,
+            vitamines: 5,
+            poepluier: 6,
+            gespuugd: 7,
+            gewicht_gram: 8,
+            notitie: 9
+          };
+        }
+
+        var getCol = function (row, names) {
+          for (var i = 0; i < names.length; i++) {
+            var idx = headerMap[names[i]];
+            if (typeof idx === 'number' && idx >= 0 && idx < row.length) {
+              return String(row[idx] || '').trim();
+            }
+          }
+          return '';
+        };
+
+        var importedFeedings = [];
+        var importedWeights = [];
+
+        for (var r = startIdx; r < rows.length; r++) {
+          var row = rows[r];
+          var rowType = getCol(row, ['type']).toLowerCase();
+          var dateStr = getCol(row, ['datum', 'date']);
+          if (!isValidDateStr(dateStr)) {
+            dateStr = getTodayStr();
+          }
+
+          var weightRaw = getCol(row, ['gewicht_gram', 'gewicht', 'grams']);
+          var gramsNum = Math.round(Number(weightRaw) || 0);
+
+          if (rowType === 'gewicht' || (rowType === '' && gramsNum >= 500 && !getCol(row, ['tijd', 'time']))) {
+            if (gramsNum >= 500 && gramsNum <= 20000) {
+              importedWeights.push({ date: dateStr, grams: gramsNum });
+            }
+            continue;
+          }
+
+          var timeStr = getCol(row, ['tijd', 'time']) || '00:00';
+          var mlNum = Math.max(0, Math.round(Number(getCol(row, ['ml', 'hoeveelheid'])) || 0));
+          var onlyPartFlag = parseBoolFlag(getCol(row, ['alleen_bijzonderheid', 'only_particularity', 'alleen bijzonderheid']));
+          var hasAnyTag = parseBoolFlag(getCol(row, ['vitamines', 'vitamins'])) ||
+            parseBoolFlag(getCol(row, ['poepluier', 'poop'])) ||
+            parseBoolFlag(getCol(row, ['gespuugd', 'spit']));
+
+          if (!onlyPartFlag && mlNum === 0 && hasAnyTag) {
+            onlyPartFlag = true;
+          }
+
+          importedFeedings.push(normalizeFeedItem({
+            id: 'imp-' + Date.now() + '-' + r + '-' + Math.random().toString(36).slice(2, 5),
+            date: dateStr,
+            time: timeStr,
+            ml: onlyPartFlag ? 0 : mlNum,
+            onlyParticularity: onlyPartFlag,
+            tags: {
+              vitamins: parseBoolFlag(getCol(row, ['vitamines', 'vitamins'])),
+              poop: parseBoolFlag(getCol(row, ['poepluier', 'poop'])),
+              spit: parseBoolFlag(getCol(row, ['gespuugd', 'spit']))
+            },
+            note: getCol(row, ['notitie', 'note'])
+          }, r));
+        }
+
+        if (importedFeedings.length === 0 && importedWeights.length === 0) {
+          showToast('Geen geldige regels gevonden in CSV');
+          return;
+        }
+
+        if (mode === 'replace') {
+          state.feedings = importedFeedings;
+          state.weights = importedWeights;
+        } else {
+          state.feedings = state.feedings.concat(importedFeedings);
+          importedWeights.forEach(function (nw) {
+            var existingIdx = state.weights.findIndex(function (w) { return w.date === nw.date; });
+            if (existingIdx !== -1) {
+              state.weights[existingIdx].grams = nw.grams;
+            } else {
+              state.weights.push(nw);
+            }
+          });
+        }
+
+        saveState();
+        document.getElementById('settingsModal').classList.add('hidden');
+        renderAll();
+        showToast('CSV geïmporteerd (' + importedFeedings.length + ' regels)');
+      }
+
+      /* -------------------------------------------------------------------
+         RENDEREN
+         ------------------------------------------------------------------- */
+      function renderAll() {
+        applyTheme();
+        renderTabs();
+        renderDateNav();
+        renderTimer();
+        renderSummaryAndWeight();
+        renderTodayList();
+        renderAllDaysList();
+        renderCharts();
+      }
+
+      function renderTabs() {
+        document.getElementById('viewToday').classList.toggle('hidden', state.activeTab !== 'today');
+        document.getElementById('viewAll').classList.toggle('hidden', state.activeTab !== 'all');
+        document.getElementById('viewCharts').classList.toggle('hidden', state.activeTab !== 'charts');
+
+        document.getElementById('tabTodayBtn').classList.toggle('active', state.activeTab === 'today');
+        document.getElementById('tabAllBtn').classList.toggle('active', state.activeTab === 'all');
+        document.getElementById('tabChartsBtn').classList.toggle('active', state.activeTab === 'charts');
+      }
+
+      function renderDateNav() {
+        document.getElementById('selectedDateLabel').textContent = formatDutchDate(state.selectedDate);
+        document.getElementById('datePickerInput').value = state.selectedDate;
+        document.getElementById('jumpTodayBtn').classList.toggle('hidden', state.selectedDate === getTodayStr());
+      }
+
+      // Live timer ZONDER seconden (uren en minuten), alleen op echte voedingen
+      function renderTimer() {
+        var agoEl = document.getElementById('lastFeedAgo');
+        var detailEl = document.getElementById('lastFeedDetail');
+        var nextTimeEl = document.getElementById('nextFeedTime');
+        var nextCountEl = document.getElementById('nextFeedCountdown');
+
+        var actualFeedings = state.feedings.filter(isActualFeeding);
+
+        if (actualFeedings.length === 0) {
+          agoEl.textContent = 'Nog geen voeding';
+          detailEl.textContent = 'Voeg de eerste voeding toe';
+          nextTimeEl.textContent = '--:--';
+          nextCountEl.textContent = 'elke ' + String(state.intervalHours).replace('.', ',') + ' uur';
+          nextCountEl.className = 'timer-next-count';
+          return;
+        }
+
+        var sorted = actualFeedings.slice().sort(function (a, b) {
+          return toTimestamp(b.date, b.time) - toTimestamp(a.date, a.time);
+        });
+        var last = sorted[0];
+        var lastTs = toTimestamp(last.date, last.time);
+        var nowTs = Date.now();
+        var diffMin = Math.max(0, Math.floor((nowTs - lastTs) / 60000));
+        var h = Math.floor(diffMin / 60);
+        var m = diffMin % 60;
+
+        if (h > 0) {
+          agoEl.textContent = h + 'u ' + m + 'm geleden';
+        } else {
+          agoEl.textContent = m + 'm geleden';
+        }
+        detailEl.textContent = last.ml + ' ml om ' + last.time + ' (' + formatDutchDate(last.date) + ')';
+
+        var nextTs = lastTs + state.intervalHours * 3600000;
+        var nextDate = new Date(nextTs);
+        nextTimeEl.textContent = pad2(nextDate.getHours()) + ':' + pad2(nextDate.getMinutes());
+
+        var remMin = Math.floor((nextTs - nowTs) / 60000);
+        if (remMin > 0) {
+          var rh = Math.floor(remMin / 60);
+          var rm = remMin % 60;
+          nextCountEl.textContent = rh > 0 ? 'over ' + rh + 'u ' + rm + 'm' : 'over ' + rm + 'm';
+          nextCountEl.className = 'timer-next-count';
+        } else if (remMin >= -15) {
+          nextCountEl.textContent = 'Bijna tijd!';
+          nextCountEl.className = 'timer-next-count soon';
+        } else {
+          nextCountEl.textContent = Math.abs(remMin) + 'm later';
+          nextCountEl.className = 'timer-next-count soon';
+        }
+      }
+
+      function renderSummaryAndWeight() {
+        var latest = getLatestWeight();
+        var goal = getDailyGoalMl();
+
+        var dayItems = state.feedings.filter(function (f) { return f.date === state.selectedDate; });
+        var drunk = dayItems.reduce(function (sum, f) {
+          return sum + (isActualFeeding(f) ? (Number(f.ml) || 0) : 0);
+        }, 0);
+        var actualDayCount = dayItems.filter(isActualFeeding).length;
+        var pct = goal > 0 ? Math.min(100, Math.round((drunk / goal) * 100)) : 0;
+
+        document.getElementById('totalDrunkMl').textContent = drunk;
+        document.getElementById('dailyGoalMl').textContent = goal;
+        document.getElementById('progressFill').style.width = pct + '%';
+
+        var rem = goal - drunk;
+        var remEl = document.getElementById('remainingText');
+        if (rem > 0) {
+          remEl.textContent = 'Nog ' + rem + ' ml te gaan (' + pct + '%)';
+          remEl.className = 'summary-rem';
+        } else {
+          remEl.textContent = 'Dagdoel behaald (+' + Math.abs(rem) + ' ml)';
+          remEl.className = 'summary-rem done';
+        }
+
+        document.getElementById('feedCountText').textContent = actualDayCount + (actualDayCount === 1 ? ' voeding' : ' voedingen');
+        document.getElementById('latestWeightText').textContent = latest.grams + ' g';
+        document.getElementById('latestWeightDateText').textContent = formatShortDate(latest.date);
+
+        var wInput = document.getElementById('weightGramsInput');
+        if (document.activeElement !== wInput) {
+          wInput.value = latest.grams;
+        }
+        var wDate = document.getElementById('weightDateInput');
+        if (!wDate.value) {
+          wDate.value = getTodayStr();
+        }
+      }
+
+      function buildFeedItem(item) {
+        var el = document.createElement('div');
+        el.className = 'feed-item';
+
+        var badges = [];
+        if (item.onlyParticularity) {
+          badges.push('<span class="badge badge-only">Alleen bijzonderheid</span>');
+        }
+        if (item.tags && item.tags.vitamins) {
+          badges.push('<span class="badge badge-vit"><span aria-hidden="true">💧</span> Vitamines</span>');
+        }
+        if (item.tags && item.tags.poop) {
+          badges.push('<span class="badge badge-poop"><span aria-hidden="true">💩</span> Poepluier</span>');
+        }
+        if (item.tags && item.tags.spit) {
+          badges.push('<span class="badge badge-spit"><span aria-hidden="true">🤮</span> Gespuugd</span>');
+        }
+
+        var amountHtml = item.onlyParticularity
+          ? '<span class="feed-ml" style="color:var(--text-muted); font-size:15px;">Alleen bijzonderheid</span>'
+          : '<span class="feed-ml">' + Number(item.ml) + ' ml</span><span class="feed-unit">(incl. water &amp; poeder)</span>';
+
+        var confirmSummary = item.onlyParticularity
+          ? 'de bijzonderheid van ' + item.time + ' op ' + formatDutchDate(item.date)
+          : 'de voeding van ' + item.time + ' (' + item.ml + ' ml) op ' + formatDutchDate(item.date);
+
+        el.innerHTML =
+          '<div class="feed-top">' +
+            '<div class="feed-left">' +
+              '<div class="feed-time">' + escapeHtml(item.time) + '</div>' +
+              '<div>' +
+                '<div class="feed-amount-line">' + amountHtml + '</div>' +
+                (item.note ? '<div class="feed-note">“' + escapeHtml(item.note) + '”</div>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="feed-actions">' +
+              '<button type="button" class="btn-sm btn-edit">Bewerk</button>' +
+              '<button type="button" class="btn-sm btn-del">Wis</button>' +
+            '</div>' +
+          '</div>' +
+          (badges.length ? '<div class="badges-row">' + badges.join('') + '</div>' : '');
+
+        el.querySelector('.btn-edit').addEventListener('click', function () {
+          openEditFeedModal(item);
+        });
+
+        el.querySelector('.btn-del').addEventListener('click', function () {
+          openConfirm(
+            item.onlyParticularity ? 'Bijzonderheid verwijderen' : 'Voeding verwijderen',
+            'Weet je zeker dat je ' + confirmSummary + ' wilt verwijderen?',
+            'Verwijderen',
+            function () {
+              state.feedings = state.feedings.filter(function (f) { return f.id !== item.id; });
+              saveState();
+              renderAll();
+              showToast(item.onlyParticularity ? 'Bijzonderheid verwijderd' : 'Voeding verwijderd');
+            }
+          );
+        });
+
+        return el;
+      }
+
+      function renderTodayList() {
+        var list = document.getElementById('todayFeedList');
+        var empty = document.getElementById('todayEmptyBox');
+        list.innerHTML = '';
+
+        var items = state.feedings
+          .filter(function (f) { return f.date === state.selectedDate; })
+          .sort(function (a, b) { return (a.time || '').localeCompare(b.time || ''); });
+
+        if (items.length === 0) {
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+        items.forEach(function (item) { list.appendChild(buildFeedItem(item)); });
+      }
+
+      function renderAllDaysList() {
+        var container = document.getElementById('allDaysList');
+        var empty = document.getElementById('allEmptyBox');
+        var meta = document.getElementById('allDaysMeta');
+        container.innerHTML = '';
+
+        var totalMl = state.feedings.reduce(function (s, f) {
+          return s + (isActualFeeding(f) ? (Number(f.ml) || 0) : 0);
+        }, 0);
+        var actualTotalCount = state.feedings.filter(isActualFeeding).length;
+        meta.textContent = actualTotalCount + (actualTotalCount === 1 ? ' voeding' : ' voedingen') + ' • ' + totalMl + ' ml totaal';
+
+        if (state.feedings.length === 0) {
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        var groups = {};
+        state.feedings.forEach(function (f) {
+          if (!groups[f.date]) groups[f.date] = [];
+          groups[f.date].push(f);
+        });
+
+        Object.keys(groups).sort(function (a, b) { return b.localeCompare(a); }).forEach(function (dateStr) {
+          var items = groups[dateStr].sort(function (a, b) { return (b.time || '').localeCompare(a.time || ''); });
+          var subtotal = items.reduce(function (s, x) {
+            return s + (isActualFeeding(x) ? (Number(x.ml) || 0) : 0);
+          }, 0);
+          var dayFeedCount = items.filter(isActualFeeding).length;
+
+          var grp = document.createElement('div');
+          grp.className = 'day-group';
+          grp.innerHTML =
+            '<div class="day-group-head">' +
+              '<div class="day-group-title">' + escapeHtml(formatDutchDate(dateStr)) + ' <span>(' + escapeHtml(dateStr) + ')</span></div>' +
+              '<div class="day-group-sub">' + subtotal + ' ml • ' + dayFeedCount + (dayFeedCount === 1 ? ' voeding' : ' voedingen') + '</div>' +
+            '</div>';
+
+          items.forEach(function (item) { grp.appendChild(buildFeedItem(item)); });
+          container.appendChild(grp);
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         SVG GRAFIEKEN (100% EIGEN VANILLA SVG)
+         ------------------------------------------------------------------- */
+      function renderCharts() {
+        renderWeightChart();
+        renderFeedChart();
+      }
+
+      function renderWeightChart() {
+        var wrap = document.getElementById('weightChartWrap');
+        var list = document.getElementById('weightHistoryList');
+        var weights = getSortedWeights();
+
+        if (weights.length === 0) {
+          wrap.innerHTML = '<div class="empty-box"><strong>Nog geen gewichtsmetingen</strong>Voeg een meting toe op het tabblad Vandaag.</div>';
+          list.innerHTML = '';
+          return;
+        }
+
+        var W = 380;
+        var H = 190;
+        var padL = 44;
+        var padR = 22;
+        var padT = 22;
+        var padB = 34;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+
+        var vals = weights.map(function (w) { return w.grams; });
+        var minV = Math.min.apply(null, vals);
+        var maxV = Math.max.apply(null, vals);
+        if (minV === maxV) {
+          minV -= 50;
+          maxV += 50;
+        } else {
+          var margin = Math.max(20, Math.round((maxV - minV) * 0.25));
+          minV = Math.max(0, minV - margin);
+          maxV += margin;
+        }
+
+        var xFor = function (i) {
+          if (weights.length === 1) return padL + plotW / 2;
+          return padL + (i / (weights.length - 1)) * plotW;
+        };
+        var yFor = function (v) {
+          return padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+        };
+
+        var gridSvg = '';
+        for (var g = 0; g <= 2; g++) {
+          var gv = Math.round(minV + ((maxV - minV) / 2) * g);
+          var gy = yFor(gv);
+          gridSvg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
+          gridSvg += '<text x="' + (padL - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
+        }
+
+        var pts = weights.map(function (w, i) { return xFor(i).toFixed(1) + ',' + yFor(w.grams).toFixed(1); }).join(' ');
+        var dotsSvg = weights.map(function (w, i) {
+          var cx = xFor(i).toFixed(1);
+          var cy = yFor(w.grams).toFixed(1);
+          return '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="var(--teal)" stroke="var(--bg-card)" stroke-width="2" />' +
+                 '<text x="' + cx + '" y="' + (Number(cy) - 8) + '" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text-main)">' + w.grams + '</text>' +
+                 '<text x="' + cx + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10" fill="var(--text-soft)">' + escapeHtml(formatShortDate(w.date)) + '</text>';
+        }).join('');
+
+        wrap.innerHTML =
+          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gewichtsontwikkeling in grammen">' +
+            gridSvg +
+            (weights.length > 1 ? '<polyline fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '" />' : '') +
+            dotsSvg +
+          '</svg>';
+
+        list.innerHTML = '';
+        weights.slice().reverse().forEach(function (w) {
+          var row = document.createElement('div');
+          row.className = 'wh-item';
+          row.innerHTML =
+            '<span class="wh-date">' + escapeHtml(formatDutchDate(w.date)) + ' (' + escapeHtml(w.date) + ')</span>' +
+            '<div style="display:flex; align-items:center; gap:10px;">' +
+              '<span class="wh-val">' + w.grams + ' g</span>' +
+              '<button type="button" class="btn-sm btn-del">Wis</button>' +
+            '</div>';
+          row.querySelector('.btn-del').addEventListener('click', function () {
+            openConfirm(
+              'Gewichtsmeting verwijderen',
+              'Weet je zeker dat je de weging van ' + w.grams + ' g op ' + w.date + ' wilt verwijderen?',
+              'Verwijderen',
+              function () {
+                state.weights = state.weights.filter(function (x) { return x.date !== w.date; });
+                saveState();
+                renderAll();
+                showToast('Gewichtsmeting verwijderd');
+              }
+            );
+          });
+          list.appendChild(row);
+        });
+      }
+
+      function renderFeedChart() {
+        var wrap = document.getElementById('feedChartWrap');
+        var goal = getDailyGoalMl();
+        document.getElementById('chartGoalLabel').textContent = goal;
+
+        var totalsByDate = {};
+        state.feedings.forEach(function (f) {
+          if (!totalsByDate[f.date]) totalsByDate[f.date] = 0;
+          if (isActualFeeding(f)) {
+            totalsByDate[f.date] += (Number(f.ml) || 0);
+          }
+        });
+
+        var dates = Object.keys(totalsByDate).sort(function (a, b) { return a.localeCompare(b); });
+        if (dates.length === 0) {
+          wrap.innerHTML = '<div class="empty-box"><strong>Nog geen voedingen</strong>Zodra je voedingen toevoegt zie je hier het dagoverzicht.</div>';
+          return;
+        }
+        dates = dates.slice(-8);
+
+        var W = 380;
+        var H = 195;
+        var padL = 42;
+        var padR = 14;
+        var padT = 22;
+        var padB = 34;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+
+        var maxV = Math.max(goal, Math.max.apply(null, dates.map(function (d) { return totalsByDate[d]; })));
+        maxV = Math.ceil((maxV * 1.15) / 50) * 50 || 600;
+
+        var yFor = function (v) {
+          return padT + plotH - (v / maxV) * plotH;
+        };
+
+        var gridSvg = '';
+        for (var g = 0; g <= 2; g++) {
+          var gv = Math.round((maxV / 2) * g);
+          var gy = yFor(gv);
+          gridSvg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
+          gridSvg += '<text x="' + (padL - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
+        }
+
+        var slotW = plotW / dates.length;
+        var barW = Math.min(30, slotW * 0.62);
+        var barsSvg = dates.map(function (d, i) {
+          var val = totalsByDate[d];
+          var cx = padL + slotW * i + slotW / 2;
+          var x = cx - barW / 2;
+          var y = yFor(val);
+          var h = Math.max(2, padT + plotH - y);
+          var color = val >= goal ? 'var(--teal)' : 'var(--amber)';
+          return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="' + color + '" opacity="0.9" />' +
+                 '<text x="' + cx.toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text-main)">' + val + '</text>' +
+                 '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="9.5" fill="var(--text-soft)">' + escapeHtml(formatShortDate(d)) + '</text>';
+        }).join('');
+
+        var goalY = yFor(goal).toFixed(1);
+        var goalLine = '<line x1="' + padL + '" y1="' + goalY + '" x2="' + (W - padR) + '" y2="' + goalY + '" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="5,4" />';
+
+        wrap.innerHTML =
+          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Voedingen per dag in milliliter">' +
+            gridSvg +
+            barsSvg +
+            goalLine +
+          '</svg>';
+      }
+
+      /* -------------------------------------------------------------------
+         MODALS VOOR VOEDING & BIJZONDERHEDEN
+         ------------------------------------------------------------------- */
+      function setFormError(msg) {
+        var el = document.getElementById('formErrorMsg');
+        if (!msg) {
+          el.textContent = '';
+          el.classList.add('hidden');
+        } else {
+          el.textContent = msg;
+          el.classList.remove('hidden');
+        }
+      }
+
+      function syncOnlyParticularityUi() {
+        var isOnly = document.getElementById('onlyParticularityCheckbox').value === '1';
+        var editId = document.getElementById('editingFeedId').value;
+        var mlGroup = document.getElementById('mlFieldGroup');
+        var mlInput = document.getElementById('feedMlInput');
+        mlGroup.classList.toggle('hidden', isOnly);
+        mlInput.required = !isOnly;
+        document.getElementById('feedModalTitle').textContent = editId
+          ? (isOnly ? 'Bijzonderheid bewerken' : 'Voeding bewerken')
+          : (isOnly ? 'Bijzonderheid doorgeven' : 'Voeding toevoegen');
+        setFormError('');
+      }
+
+      function renderTagBtns() {
+        var vit = document.getElementById('tagVitaminsBtn');
+        var poop = document.getElementById('tagPoopBtn');
+        var spit = document.getElementById('tagSpitBtn');
+        vit.classList.toggle('active-vit', formTags.vitamins);
+        vit.setAttribute('aria-pressed', String(formTags.vitamins));
+        poop.classList.toggle('active-poop', formTags.poop);
+        poop.setAttribute('aria-pressed', String(formTags.poop));
+        spit.classList.toggle('active-spit', formTags.spit);
+        spit.setAttribute('aria-pressed', String(formTags.spit));
+      }
+
+      function openNewFeedModal(onlyParticularity) {
+        var isOnly = onlyParticularity === true;
+        var roundedAvg = getRoundedAverageMl();
+        var actualCount = state.feedings.filter(isActualFeeding).length;
+
+        document.getElementById('editingFeedId').value = '';
+        document.getElementById('feedDateInput').value = state.activeTab === 'today' ? state.selectedDate : getTodayStr();
+        document.getElementById('feedTimeInput').value = getNowTimeStr();
+        document.getElementById('onlyParticularityCheckbox').value = isOnly ? '1' : '0';
+        document.getElementById('feedMlInput').value = roundedAvg;
+        document.getElementById('avgHintText').textContent = actualCount > 0
+          ? 'Gemiddelde van alle voedingen afgerond op 5 ml: ' + roundedAvg + ' ml (pas aan of gebruik -5 / +5)'
+          : 'Standaardwaarde: 70 ml (pas aan of gebruik -5 / +5)';
+        document.getElementById('feedNoteInput').value = '';
+        formTags = { vitamins: false, poop: false, spit: false };
+        setFormError('');
+        renderTagBtns();
+        syncOnlyParticularityUi();
+        document.getElementById('feedModal').classList.remove('hidden');
+      }
+
+      function openEditFeedModal(item) {
+        var roundedAvg = getRoundedAverageMl();
+        var isOnly = Boolean(item.onlyParticularity);
+
+        document.getElementById('editingFeedId').value = item.id;
+        document.getElementById('feedModalTitle').textContent = isOnly ? 'Bijzonderheid bewerken' : 'Voeding bewerken';
+        document.getElementById('feedDateInput').value = item.date;
+        document.getElementById('feedTimeInput').value = item.time;
+        document.getElementById('onlyParticularityCheckbox').value = isOnly ? '1' : '0';
+        document.getElementById('feedMlInput').value = isOnly ? roundedAvg : item.ml;
+        document.getElementById('avgHintText').textContent = 'Gemiddelde afgerond op 5 ml: ' + roundedAvg + ' ml';
+        document.getElementById('feedNoteInput').value = item.note || '';
+        formTags = {
+          vitamins: Boolean(item.tags && item.tags.vitamins),
+          poop: Boolean(item.tags && item.tags.poop),
+          spit: Boolean(item.tags && item.tags.spit)
+        };
+        setFormError('');
+        renderTagBtns();
+        syncOnlyParticularityUi();
+        document.getElementById('feedModal').classList.remove('hidden');
+      }
+
+      function closeFeedModal() {
+        document.getElementById('feedModal').classList.add('hidden');
+      }
+
+      // Gewicht-modal openen en sluiten (datum staat standaard op vandaag)
+      function openWeightModal() {
+        var latest = getLatestWeight();
+        document.getElementById('weightGramsInput').value = latest.grams;
+        document.getElementById('weightDateInput').value = getTodayStr();
+        document.getElementById('weightModal').classList.remove('hidden');
+      }
+
+      function closeWeightModal() {
+        document.getElementById('weightModal').classList.add('hidden');
+      }
+
+      /* -------------------------------------------------------------------
+         EVENT LISTENERS & START
+         ------------------------------------------------------------------- */
+      function bindEvents() {
+        document.getElementById('themeBtn').addEventListener('click', function () {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          saveState();
+          applyTheme();
+        });
+
+        document.getElementById('tabTodayBtn').addEventListener('click', function () {
+          state.activeTab = 'today';
+          renderTabs();
+        });
+        document.getElementById('tabAllBtn').addEventListener('click', function () {
+          state.activeTab = 'all';
+          renderTabs();
+          renderAllDaysList();
+        });
+        document.getElementById('tabChartsBtn').addEventListener('click', function () {
+          state.activeTab = 'charts';
+          renderTabs();
+          renderCharts();
+        });
+
+        document.getElementById('prevDayBtn').addEventListener('click', function () {
+          state.selectedDate = shiftDate(state.selectedDate, -1);
+          renderDateNav();
+          renderSummaryAndWeight();
+          renderTodayList();
+        });
+        document.getElementById('nextDayBtn').addEventListener('click', function () {
+          state.selectedDate = shiftDate(state.selectedDate, 1);
+          renderDateNav();
+          renderSummaryAndWeight();
+          renderTodayList();
+        });
+        document.getElementById('datePickerInput').addEventListener('change', function (e) {
+          if (e.target.value) {
+            state.selectedDate = e.target.value;
+            renderDateNav();
+            renderSummaryAndWeight();
+            renderTodayList();
+          }
+        });
+        document.getElementById('jumpTodayBtn').addEventListener('click', function () {
+          state.selectedDate = getTodayStr();
+          renderDateNav();
+          renderSummaryAndWeight();
+          renderTodayList();
+        });
+
+        // Gewicht aanpassen (via modal, met datumveld)
+        document.getElementById('openWeightModalBtn').addEventListener('click', openWeightModal);
+        document.getElementById('closeWeightModalBtn').addEventListener('click', closeWeightModal);
+        document.getElementById('cancelWeightBtn').addEventListener('click', closeWeightModal);
+
+        document.getElementById('weightForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var grams = Math.round(Number(document.getElementById('weightGramsInput').value) || 0);
+          var date = document.getElementById('weightDateInput').value || getTodayStr();
+          if (grams < 500 || grams > 20000) return;
+
+          var existingIdx = state.weights.findIndex(function (w) { return w.date === date; });
+          if (existingIdx !== -1) {
+            state.weights[existingIdx].grams = grams;
+          } else {
+            state.weights.push({ date: date, grams: grams });
+          }
+
+          saveState();
+          closeWeightModal();
+          renderSummaryAndWeight();
+          renderCharts();
+          showToast('Gewicht opgeslagen — dagdoel herberekend');
+        });
+
+        // Voeding & bijzonderheid modal
+        document.getElementById('addFeedBtn').addEventListener('click', function () {
+          openNewFeedModal(false);
+        });
+        document.getElementById('addParticularityBtn').addEventListener('click', function () {
+          openNewFeedModal(true);
+        });
+        document.getElementById('addFeedAllBtn').addEventListener('click', function () {
+          openNewFeedModal(false);
+        });
+        document.getElementById('closeFeedModalBtn').addEventListener('click', closeFeedModal);
+        document.getElementById('cancelFeedBtn').addEventListener('click', closeFeedModal);
+
+        document.getElementById('minus5Btn').addEventListener('click', function () {
+          var inp = document.getElementById('feedMlInput');
+          var cur = Math.max(0, Math.round(Number(inp.value) || 0));
+          inp.value = Math.max(0, cur - 5);
+          setFormError('');
+        });
+
+        document.getElementById('plus5Btn').addEventListener('click', function () {
+          var inp = document.getElementById('feedMlInput');
+          var cur = Math.max(0, Math.round(Number(inp.value) || 0));
+          inp.value = Math.min(500, cur + 5);
+          setFormError('');
+        });
+
+        document.getElementById('tagVitaminsBtn').addEventListener('click', function () {
+          formTags.vitamins = !formTags.vitamins;
+          setFormError('');
+          renderTagBtns();
+        });
+        document.getElementById('tagPoopBtn').addEventListener('click', function () {
+          formTags.poop = !formTags.poop;
+          setFormError('');
+          renderTagBtns();
+        });
+        document.getElementById('tagSpitBtn').addEventListener('click', function () {
+          formTags.spit = !formTags.spit;
+          setFormError('');
+          renderTagBtns();
+        });
+
+        document.getElementById('feedForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var editId = document.getElementById('editingFeedId').value;
+          var date = document.getElementById('feedDateInput').value || getTodayStr();
+          var time = document.getElementById('feedTimeInput').value || getNowTimeStr();
+          var isOnly = document.getElementById('onlyParticularityCheckbox').value === '1';
+          var note = document.getElementById('feedNoteInput').value.trim();
+
+          var hasAnyTag = Boolean(formTags.vitamins || formTags.poop || formTags.spit);
+          if (isOnly && !hasAnyTag) {
+            setFormError('Vink ten minste één bijzonderheid aan (💧, 💩 of 🤮).');
+            return;
+          }
+
+          var ml = isOnly ? 0 : Math.max(0, Math.round(Number(document.getElementById('feedMlInput').value) || 0));
+
+          var entry = {
+            id: editId || ('f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+            date: date,
+            time: time,
+            ml: ml,
+            onlyParticularity: isOnly,
+            tags: {
+              vitamins: formTags.vitamins,
+              poop: formTags.poop,
+              spit: formTags.spit
+            },
+            note: note
+          };
+
+          if (editId) {
+            var idx = state.feedings.findIndex(function (f) { return f.id === editId; });
+            if (idx !== -1) state.feedings[idx] = entry;
+            showToast(isOnly ? 'Bijzonderheid bijgewerkt' : 'Voeding bijgewerkt');
+          } else {
+            state.feedings.push(entry);
+            showToast(isOnly ? 'Bijzonderheid opgeslagen' : 'Voeding opgeslagen (' + ml + ' ml)');
+          }
+
+          saveState();
+          closeFeedModal();
+          renderAll();
+        });
+
+        // Instellingen modal
+        document.getElementById('openSettingsBtn').addEventListener('click', function () {
+          document.getElementById('factorInput').value = state.mlPerKg;
+          document.getElementById('intervalInput').value = state.intervalHours;
+          document.getElementById('settingsModal').classList.remove('hidden');
+        });
+        document.getElementById('closeSettingsBtn').addEventListener('click', function () {
+          document.getElementById('settingsModal').classList.add('hidden');
+        });
+        document.getElementById('cancelSettingsBtn').addEventListener('click', function () {
+          document.getElementById('settingsModal').classList.add('hidden');
+        });
+
+        // CSV export & import
+        document.getElementById('exportCsvBtn').addEventListener('click', handleExportCsv);
+
+        document.getElementById('importCsvBtn').addEventListener('click', function () {
+          var fileInput = document.getElementById('csvFileInput');
+          fileInput.value = '';
+          fileInput.click();
+        });
+
+        document.getElementById('csvFileInput').addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+
+          var mode = document.getElementById('importModeSelect').value || 'merge';
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            var text = ev.target && typeof ev.target.result === 'string' ? ev.target.result : '';
+            processImportedCsvText(text, mode);
+          };
+          reader.onerror = function () {
+            showToast('Kon CSV-bestand niet lezen');
+          };
+          reader.readAsText(file, 'UTF-8');
+        });
+
+        document.getElementById('settingsForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          state.mlPerKg = Math.max(50, Math.min(250, Number(document.getElementById('factorInput').value) || 150));
+          state.intervalHours = Math.max(1, Math.min(8, Number(document.getElementById('intervalInput').value) || 3));
+          saveState();
+          document.getElementById('settingsModal').classList.add('hidden');
+          renderAll();
+          showToast('Instellingen opgeslagen');
+        });
+
+        // Alle gegevens wissen
+        document.getElementById('clearAllBtn').addEventListener('click', function () {
+          document.getElementById('settingsModal').classList.add('hidden');
+          openConfirm(
+            'Alle gegevens wissen',
+            'Weet je zeker dat je alle voedingen en gewichtsmetingen wilt wissen en de standaardinstellingen wilt herstellen?',
+            'Alles wissen',
+            function () {
+              state.mlPerKg = 150;
+              state.intervalHours = 3;
+              state.weights = [];
+              state.feedings = [];
+              state.selectedDate = getTodayStr();
+              saveState();
+              renderAll();
+              showToast('Alle gegevens gewist');
+            }
+          );
+        });
+
+        // Bevestigingsmodal
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+        document.getElementById('confirmOkBtn').addEventListener('click', function () {
+          var cb = confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
+        });
+
+        // Live voedingstimer elke 30 seconden bijwerken (zonder seconden)
+        setInterval(renderTimer, 30000);
+      }
+
+      loadState();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
