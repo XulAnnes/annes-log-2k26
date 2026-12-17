@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Flesjes Tracker" />
   <meta name="robots" content="noindex, nofollow" />
+  <link id="pwaManifestLink" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Flesjes%20Tracker%22%2C%22short_name%22%3A%22Flesjes%20Tracker%22%2C%22display%22%3A%22standalone%22%7D" />
   <title>Flesjes Tracker</title>
 
   <style>
@@ -1926,6 +1927,55 @@
       /* -------------------------------------------------------------------
          UI HELPERS
          ------------------------------------------------------------------- */
+      function setupPwaManifest() {
+        try {
+          var manifestLink = document.getElementById('pwaManifestLink');
+          if (!manifestLink) return;
+
+          var svgIcon =
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">' +
+              '<rect width="192" height="192" rx="44" fill="#0f172a"/>' +
+              '<rect x="14" y="14" width="164" height="164" rx="34" fill="none" stroke="#2dd4bf" stroke-opacity="0.35" stroke-width="4"/>' +
+              '<g fill="none" stroke="#2dd4bf" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(44, 24) scale(4.33)">' +
+                '<path d="M10 2h4"/>' +
+                '<path d="M12 2v3"/>' +
+                '<path d="M9 5h6l1 3H8l1-3Z"/>' +
+                '<rect x="7" y="8" width="10" height="13" rx="3"/>' +
+                '<path d="M7 13h4"/>' +
+                '<path d="M7 17h3"/>' +
+              '</g>' +
+            '</svg>';
+          var iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+          var manifestObj = {
+            name: 'Flesjes Tracker',
+            short_name: 'Flesjes Tracker',
+            description: 'Kunstvoeding, bijzonderheden en groei bijhouden',
+            start_url: './',
+            scope: './',
+            display: 'standalone',
+            orientation: 'portrait',
+            background_color: '#0f172a',
+            theme_color: '#0f172a',
+            icons: [
+              {
+                src: iconDataUrl,
+                sizes: '192x192 512x512',
+                type: 'image/svg+xml',
+                purpose: 'any maskable'
+              }
+            ]
+          };
+
+          var jsonStr = JSON.stringify(manifestObj);
+          var blob = new Blob([jsonStr], { type: 'application/manifest+json' });
+          var blobUrl = URL.createObjectURL(blob);
+          manifestLink.setAttribute('href', blobUrl);
+        } catch (err) {
+          // Laat fallback manifest staan indien Blob niet ondersteund wordt
+        }
+      }
+
       function applyTheme() {
         var isDark = state.theme === 'dark';
         document.documentElement.classList.toggle('dark', isDark);
@@ -2985,6 +3035,7 @@
         setInterval(renderTimer, 30000);
       }
 
+      setupPwaManifest();
       loadState();
       bindEvents();
       renderAll();
