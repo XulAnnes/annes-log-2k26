@@ -182,19 +182,28 @@
       color: var(--text-soft);
     }
 
-    /* Live cloud sync statusbadge */
+    /* Live cloud sync statusbadge (aanklikbaar voor details) */
     .sync-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       margin-top: 4px;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
       border: 1px solid var(--border-soft);
       background: var(--bg-card-alt);
       color: var(--text-soft);
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      text-align: left;
+      transition: transform 0.1s ease;
+    }
+
+    .sync-pill:active {
+      transform: scale(0.96);
     }
 
     .sync-dot {
@@ -1236,6 +1245,8 @@
       left: 50%;
       transform: translateX(-50%) translateY(-16px);
       z-index: 90;
+      max-width: min(92vw, 440px);
+      text-align: center;
       background: #0f172a;
       color: #f8fafc;
       border: 1px solid #334155;
@@ -1274,10 +1285,10 @@
           <div>
             <h1>Flesjes Tracker</h1>
             <p>Kunstvoeding &amp; groei</p>
-            <div id="syncStatusPill" class="sync-pill sync-off" role="status" aria-live="polite">
+            <button type="button" id="syncStatusPill" class="sync-pill sync-connecting" role="status" aria-live="polite" title="Tik voor verbindingsdetails">
               <span class="sync-dot" aria-hidden="true"></span>
-              <span id="syncStatusText">Lokaal (stel Firebase in)</span>
-            </div>
+              <span id="syncStatusText">Verbinden...</span>
+            </button>
           </div>
         </div>
 
@@ -1675,6 +1686,8 @@
     (function () {
       'use strict';
 
+      window.__firebaseModuleBooted = false;
+
       var state = {
         activeTab: 'today',
         theme: 'dark',
@@ -1683,6 +1696,10 @@
         selectedDate: getTodayStr(),
         weights: [],
         feedings: []
+      };
+
+      var syncDiag = {
+        detail: 'Firebase-module wordt geladen...'
       };
 
       var formTags = { vitamins: false, poop: false, spit: false };
@@ -1889,14 +1906,18 @@
       }
 
       /* -------------------------------------------------------------------
-         CLOUD SYNC HULPFUNCTIES (STATUS + OPSLAAN)
+         CLOUD SYNC HULPFUNCTIES (STATUS + DIAGNOSE + OPSLAAN)
          ------------------------------------------------------------------- */
-      function setSyncStatus(kind, label) {
+      function setSyncStatus(kind, label, detail) {
         var pill = document.getElementById('syncStatusPill');
         var text = document.getElementById('syncStatusText');
         if (!pill || !text) return;
         pill.className = 'sync-pill sync-' + kind;
         text.textContent = label;
+        if (detail) {
+          syncDiag.detail = detail;
+          pill.title = detail;
+        }
       }
 
       function ensureCloudReadyForWrite() {
@@ -1921,13 +1942,15 @@
           if (promise && typeof promise.catch === 'function') {
             promise.catch(function (err) {
               console.error('Firebase sync-fout (' + method + '):', err);
-              setSyncStatus('error', 'Sync-fout');
+              var code = (err && (err.code || err.message)) || 'onbekende fout';
+              setSyncStatus('error', 'Sync-fout', 'Opslaan mislukt (' + code + ').');
               showToast('Opslaan in Firebase mislukt');
             });
           }
         } catch (err) {
           console.error('Firebase fout:', err);
-          setSyncStatus('error', 'Sync-fout');
+          var code = (err && (err.code || err.message)) || 'onbekende fout';
+          setSyncStatus('error', 'Sync-fout', 'Opslaan mislukt (' + code + ').');
           showToast('Opslaan in Firebase mislukt');
         }
       }
@@ -1991,14 +2014,14 @@
         document.getElementById('moonIcon').classList.toggle('hidden', isDark);
       }
 
-      function showToast(msg) {
+      function showToast(msg, durationMs) {
         var el = document.getElementById('toast');
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           el.classList.remove('show');
-        }, 2200);
+        }, durationMs || 2200);
       }
 
       function openConfirm(title, message, okLabel, onConfirm) {
@@ -2806,6 +2829,10 @@
          EVENT LISTENERS & INITIALISATIE
          ------------------------------------------------------------------- */
       function bindEvents() {
+        document.getElementById('syncStatusPill').addEventListener('click', function () {
+          showToast(syncDiag.detail || document.getElementById('syncStatusText').textContent, 4500);
+        });
+
         document.getElementById('themeBtn').addEventListener('click', function () {
           state.theme = state.theme === 'dark' ? 'light' : 'dark';
           applyTheme();
@@ -3054,6 +3081,17 @@
 
         // Live voedingstimer elke 30 seconden bijwerken (zonder seconden)
         setInterval(renderTimer, 30000);
+
+        // Waarschuwing als het Firebase-module-script na 10s nog niet is opgestart
+        setTimeout(function () {
+          if (!window.__firebaseModuleBooted) {
+            setSyncStatus(
+              'error',
+              'Module laadt niet',
+              'Firebase-script is niet gestart. Controleer je internetverbinding, browsercache of een eventuele typfout bij CUSTOM_FIREBASE_CONFIG.'
+            );
+          }
+        }, 10000);
       }
 
       // Koppelpunt voor de Firebase-synchronisatiemodule
@@ -3099,8 +3137,10 @@
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+    window.__firebaseModuleBooted = true;
+
     const CUSTOM_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBAE0LUreACkvUMj2T3oVMUavEn5yPau-g",
+apiKey: "AIzaSyBAE0LUreACkvUMj2T3oVMUavEn5yPau-g",
   authDomain: "annes-log-2k26.firebaseapp.com",
   projectId: "annes-log-2k26",
   storageBucket: "annes-log-2k26.firebasestorage.app",
@@ -3109,25 +3149,15 @@
     };
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'annes-log-2k26';
-    const hasEnvConfig = typeof __firebase_config !== 'undefined' && __firebase_config;
-    const isCustomConfigured = Boolean(
-      CUSTOM_FIREBASE_CONFIG.apiKey &&
-      !CUSTOM_FIREBASE_CONFIG.apiKey.includes("AIzaSyBAE0LUreACkvUMj2T3oVMUavEn5yPau-g") &&
-      CUSTOM_FIREBASE_CONFIG.projectId &&
-      !CUSTOM_FIREBASE_CONFIG.projectId.includes("annes-log-2k26")
-    );
-
-    const firebaseConfig = hasEnvConfig
-      ? JSON.parse(__firebase_config)
-      : (isCustomConfigured ? CUSTOM_FIREBASE_CONFIG : null);
 
     const cloudState = {
-      configured: Boolean(firebaseConfig),
+      configured: false,
       ready: false
     };
     window.flesjesCloud = cloudState;
 
     const bridge = window.__flesjesApp;
+    let firebaseApp = null;
     let db = null;
     let auth = null;
     let currentUser = null;
@@ -3136,6 +3166,43 @@
     let weightsCol = null;
     let knownFeedingIds = new Set();
     let knownWeightDates = new Set();
+    let unsubscribers = [];
+    let isInitializing = false;
+    let activeConfigSource = 'onbekend';
+
+    function resolveFirebaseConfig() {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        const parsed = typeof __firebase_config === 'object'
+          ? __firebase_config
+          : JSON.parse(__firebase_config);
+        return { config: parsed, source: 'preview' };
+      }
+
+      const apiKey = String(CUSTOM_FIREBASE_CONFIG.apiKey || '').trim();
+      const projectId = String(CUSTOM_FIREBASE_CONFIG.projectId || '').trim();
+      const isCustomConfigured = Boolean(
+        apiKey &&
+        !apiKey.includes('PLAK_HIER') &&
+        projectId &&
+        !projectId.includes('PLAK_HIER')
+      );
+
+      if (isCustomConfigured) {
+        return { config: CUSTOM_FIREBASE_CONFIG, source: 'eigen config' };
+      }
+      return { config: null, source: 'geen' };
+    }
+
+    function cleanupListeners() {
+      while (unsubscribers.length > 0) {
+        const unsub = unsubscribers.pop();
+        try {
+          if (typeof unsub === 'function') unsub();
+        } catch (err) {
+          // Negeer opschoningfouten
+        }
+      }
+    }
 
     // Voer meerdere Firestore-operaties gecontroleerd in kleine groepjes uit
     async function runInChunks(tasks, chunkSize) {
@@ -3263,23 +3330,59 @@
     }
 
     async function initFirebaseSync() {
-      if (!firebaseConfig) {
-        if (bridge) bridge.setSyncStatus('off', 'Lokaal (stel Firebase in)');
-        return;
-      }
-
-      if (bridge) bridge.setSyncStatus('connecting', 'Verbinden...');
+      if (isInitializing) return;
+      isInitializing = true;
 
       try {
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
+        let resolved;
+        try {
+          resolved = resolveFirebaseConfig();
+        } catch (parseErr) {
+          console.error('Fout bij lezen van Firebase-config:', parseErr);
+          cloudState.configured = false;
+          cloudState.ready = false;
+          if (bridge) {
+            bridge.setSyncStatus('error', 'Config-fout', 'Kon Firebase-configuratie niet lezen.');
+          }
+          return;
+        }
 
-        // Eerst authenticeren en afwachten vóór alle Firestore-bewerkingen
+        activeConfigSource = resolved.source;
+        const firebaseConfig = resolved.config;
+        cloudState.configured = Boolean(firebaseConfig);
+
+        if (!firebaseConfig) {
+          cloudState.ready = false;
+          if (bridge) {
+            bridge.setSyncStatus(
+              'off',
+              'Lokaal (stel Firebase in)',
+              'PLAK_HIER staat nog in CUSTOM_FIREBASE_CONFIG en er is geen preview-config actief.'
+            );
+          }
+          return;
+        }
+
+        if (bridge) {
+          bridge.setSyncStatus('connecting', 'Verbinden...', 'Verbinden via ' + activeConfigSource + '...');
+        }
+
+        if (!firebaseApp) {
+          firebaseApp = initializeApp(firebaseConfig);
+          auth = getAuth(firebaseApp);
+          db = getFirestore(firebaseApp);
+        }
+
+        // Gebruik bestaande sessie na refresh indien aanwezig, anders anoniem aanmelden
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
-          await signInAnonymously(auth);
+          if (typeof auth.authStateReady === 'function') {
+            await auth.authStateReady();
+          }
+          if (!auth.currentUser) {
+            await signInAnonymously(auth);
+          }
         }
 
         currentUser = auth.currentUser;
@@ -3293,16 +3396,23 @@
 
         await seedFirestoreIfEmpty();
 
+        cleanupListeners();
         let feedingsLoaded = false;
         let weightsLoaded = false;
         const markReadyIfSynced = () => {
           if (feedingsLoaded && weightsLoaded) {
             cloudState.ready = true;
-            if (bridge) bridge.setSyncStatus('live', 'Live verbonden');
+            if (bridge) {
+              bridge.setSyncStatus(
+                'live',
+                'Live verbonden',
+                'Actieve koppeling via ' + activeConfigSource + ' (project: ' + (firebaseConfig.projectId || '?') + ').'
+              );
+            }
           }
         };
 
-        onSnapshot(
+        unsubscribers.push(onSnapshot(
           settingsRef,
           (snap) => {
             if (snap.exists() && bridge) {
@@ -3311,11 +3421,12 @@
           },
           (err) => {
             console.error('Fout bij ophalen instellingen:', err);
-            if (bridge) bridge.setSyncStatus('error', 'Sync-fout');
+            const code = (err && (err.code || err.message)) || 'onbekend';
+            if (bridge) bridge.setSyncStatus('error', 'Sync-fout', 'Instellingen-fout: ' + code);
           }
-        );
+        ));
 
-        onSnapshot(
+        unsubscribers.push(onSnapshot(
           feedingsCol,
           (snap) => {
             const nextIds = new Set();
@@ -3334,11 +3445,12 @@
           },
           (err) => {
             console.error('Fout bij ophalen voedingen:', err);
-            if (bridge) bridge.setSyncStatus('error', 'Sync-fout');
+            const code = (err && (err.code || err.message)) || 'onbekend';
+            if (bridge) bridge.setSyncStatus('error', 'Sync-fout', 'Voedingen-fout: ' + code);
           }
-        );
+        ));
 
-        onSnapshot(
+        unsubscribers.push(onSnapshot(
           weightsCol,
           (snap) => {
             const nextDates = new Set();
@@ -3360,15 +3472,27 @@
           },
           (err) => {
             console.error('Fout bij ophalen gewichten:', err);
-            if (bridge) bridge.setSyncStatus('error', 'Sync-fout');
+            const code = (err && (err.code || err.message)) || 'onbekend';
+            if (bridge) bridge.setSyncStatus('error', 'Sync-fout', 'Gewichten-fout: ' + code);
           }
-        );
+        ));
       } catch (err) {
         console.error('Firebase initialisatiefout:', err);
         cloudState.ready = false;
-        if (bridge) bridge.setSyncStatus('error', 'Verbinding mislukt');
+        const code = (err && (err.code || err.message)) || 'onbekende fout';
+        if (bridge) {
+          bridge.setSyncStatus('error', 'Verbinding mislukt', 'Foutmelding: ' + code + ' (bron: ' + activeConfigSource + ').');
+        }
+      } finally {
+        isInitializing = false;
       }
     }
+
+    window.addEventListener('online', () => {
+      if (cloudState.configured && !cloudState.ready) {
+        initFirebaseSync();
+      }
+    });
 
     initFirebaseSync();
   </script>
