@@ -564,6 +564,21 @@
       font-weight: 600;
     }
 
+    /* Waarschuwing als vitamines om 13:00 uur nog niet gelogd zijn */
+    .vit-warning {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--rose-bg);
+      border: 1px solid var(--rose-border);
+      color: var(--rose);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     /* Drie snelle actieknoppen */
     .quick-actions {
       display: grid;
@@ -1392,6 +1407,11 @@
             <span id="remainingText" class="summary-rem">Nog 561 ml te gaan</span>
             <span id="feedCountText" class="summary-count">0 voedingen</span>
           </div>
+
+          <div id="vitaminsWarningBanner" class="vit-warning hidden" role="alert">
+            <span aria-hidden="true">💧</span>
+            <span>Let op: nog geen vitamines gelogd voor deze dag</span>
+          </div>
         </section>
 
         <!-- Drie snelle actieknoppen -->
@@ -1490,6 +1510,18 @@
           <div class="chart-legend">
             <span class="legend-item"><span class="legend-dot" style="background:var(--teal);"></span> Dagtotaal (ml)</span>
             <span class="legend-item"><span class="legend-dash"></span> Dagdoel (<span id="chartGoalLabel">561</span> ml)</span>
+          </div>
+        </section>
+
+        <!-- Grafiek 3: Bijzonderheden per dag -->
+        <section class="card">
+          <h2 class="chart-title">Bijzonderheden per dag</h2>
+          <p class="chart-sub">Aantal keer vitamines, poepluiers en gespuugd</p>
+          <div id="particularitiesChartWrap" class="svg-wrap"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--teal);"></span> 💧 Vitamines</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--poop);"></span> 💩 Poepluier</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--rose);"></span> 🤮 Gespuugd</span>
           </div>
         </section>
       </div>
@@ -2506,6 +2538,23 @@
         document.getElementById('latestWeightText').textContent = latest.grams + ' g';
         document.getElementById('latestWeightDateText').textContent = formatShortDate(latest.date);
 
+        // Waarschuwing tonen als om 13:00 uur die dag nog geen vitamines gelogd zijn
+        var vitBanner = document.getElementById('vitaminsWarningBanner');
+        if (vitBanner) {
+          var hasVitamins = dayItems.some(function (f) {
+            return Boolean(f.tags && f.tags.vitamins);
+          });
+          var todayStr = getTodayStr();
+          var now = new Date();
+          var isPastCutoff = false;
+          if (state.selectedDate < todayStr) {
+            isPastCutoff = true;
+          } else if (state.selectedDate === todayStr && now.getHours() >= 13) {
+            isPastCutoff = true;
+          }
+          vitBanner.classList.toggle('hidden', hasVitamins || !isPastCutoff);
+        }
+
         var weightModalOpen = !document.getElementById('weightModal').classList.contains('hidden');
         var wInput = document.getElementById('weightGramsInput');
         if (!weightModalOpen && document.activeElement !== wInput) {
@@ -2648,6 +2697,7 @@
       function renderCharts() {
         renderWeightChart();
         renderFeedChart();
+        renderParticularitiesChart();
       }
 
       function renderWeightChart() {
@@ -2808,6 +2858,95 @@
             gridSvg +
             barsSvg +
             goalLine +
+          '</svg>';
+      }
+
+      function renderParticularitiesChart() {
+        var wrap = document.getElementById('particularitiesChartWrap');
+        if (!wrap) return;
+
+        var countsByDate = {};
+        state.feedings.forEach(function (f) {
+          if (!countsByDate[f.date]) {
+            countsByDate[f.date] = { vitamins: 0, poop: 0, spit: 0 };
+          }
+          if (f.tags) {
+            if (f.tags.vitamins) countsByDate[f.date].vitamins += 1;
+            if (f.tags.poop) countsByDate[f.date].poop += 1;
+            if (f.tags.spit) countsByDate[f.date].spit += 1;
+          }
+        });
+
+        var dates = Object.keys(countsByDate).sort(function (a, b) { return a.localeCompare(b); });
+        if (dates.length === 0) {
+          wrap.innerHTML = '<div class="empty-box"><strong>Nog geen bijzonderheden</strong>Zodra je vitamines, een poepluier of spugen registreert zie je hier het dagoverzicht.</div>';
+          return;
+        }
+        dates = dates.slice(-8);
+
+        var maxV = 1;
+        dates.forEach(function (d) {
+          var c = countsByDate[d];
+          maxV = Math.max(maxV, c.vitamins, c.poop, c.spit);
+        });
+        var yMax = Math.max(2, maxV);
+
+        var W = 380;
+        var H = 195;
+        var padL = 34;
+        var padR = 14;
+        var padT = 22;
+        var padB = 34;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+
+        var yFor = function (v) {
+          return padT + plotH - (v / yMax) * plotH;
+        };
+
+        var gridSvg = '';
+        var step = yMax <= 4 ? 1 : Math.ceil(yMax / 4);
+        for (var gv = 0; gv <= yMax; gv += step) {
+          var gy = yFor(gv);
+          gridSvg += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="var(--border-soft)" stroke-width="1" />';
+          gridSvg += '<text x="' + (padL - 6) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
+        }
+
+        var slotW = plotW / dates.length;
+        var groupW = Math.min(34, slotW * 0.72);
+        var gap = 2;
+        var barW = (groupW - gap * 2) / 3;
+        var series = [
+          { key: 'vitamins', color: 'var(--teal)' },
+          { key: 'poop', color: 'var(--poop)' },
+          { key: 'spit', color: 'var(--rose)' }
+        ];
+
+        var barsSvg = dates.map(function (d, i) {
+          var c = countsByDate[d];
+          var cx = padL + slotW * i + slotW / 2;
+          var startX = cx - groupW / 2;
+
+          var inner = series.map(function (s, sIdx) {
+            var val = c[s.key];
+            var x = startX + sIdx * (barW + gap);
+            if (val <= 0) {
+              return '<rect x="' + x.toFixed(1) + '" y="' + (padT + plotH - 2).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="2" rx="1" fill="' + s.color + '" opacity="0.2" />';
+            }
+            var y = yFor(val);
+            var h = Math.max(2, padT + plotH - y);
+            return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + s.color + '" opacity="0.92" />' +
+                   '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="700" fill="var(--text-main)">' + val + '</text>';
+          }).join('');
+
+          return inner +
+                 '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="9.5" fill="var(--text-soft)">' + escapeHtml(formatShortDate(d)) + '</text>';
+        }).join('');
+
+        wrap.innerHTML =
+          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Aantal bijzonderheden per dag">' +
+            gridSvg +
+            barsSvg +
           '</svg>';
       }
 
@@ -3182,8 +3321,11 @@
           }
         });
 
-        // Live voedingstimer elke 30 seconden verversen (zonder seconden)
-        setInterval(renderTimer, 30000);
+        // Live voedingstimer en vitamine-waarschuwing elke 30 seconden verversen
+        setInterval(function () {
+          renderTimer();
+          renderSummaryAndWeight();
+        }, 30000);
 
         // Waarschuwing als het Firebase-module-script na 10 seconden nog niet is opgestart
         setTimeout(function () {
