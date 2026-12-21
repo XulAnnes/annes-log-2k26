@@ -917,7 +917,7 @@
       white-space: nowrap;
     }
 
-    /* Tab 3: Grafieken */
+    /* Tab 3: Grafieken (horizontaal swipebaar) */
     .chart-title {
       margin: 0 0 2px;
       font-size: 15px;
@@ -933,13 +933,24 @@
 
     .svg-wrap {
       width: 100%;
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
+      padding-bottom: 4px;
     }
 
     .svg-wrap svg {
-      width: 100%;
-      height: auto;
       display: block;
+      height: auto;
+    }
+
+    .swipe-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-soft);
+      text-align: right;
+      margin-top: 2px;
     }
 
     .chart-legend {
@@ -1499,6 +1510,7 @@
           <h2 class="chart-title">Gewichtsontwikkeling (gram)</h2>
           <p class="chart-sub">Alle gewichtsmetingen gesorteerd op datum</p>
           <div id="weightChartWrap" class="svg-wrap"></div>
+          <div id="weightSwipeHint" class="swipe-hint hidden">← Swipe om eerdere metingen te zien</div>
           <div class="weight-history-list" id="weightHistoryList"></div>
         </section>
 
@@ -1507,6 +1519,7 @@
           <h2 class="chart-title">Voedingen per dag (ml incl. water &amp; poeder)</h2>
           <p class="chart-sub">Dagtotaal vergeleken met het huidige dagdoel</p>
           <div id="feedChartWrap" class="svg-wrap"></div>
+          <div id="feedSwipeHint" class="swipe-hint hidden">← Swipe om eerdere dagen te zien</div>
           <div class="chart-legend">
             <span class="legend-item"><span class="legend-dot" style="background:var(--teal);"></span> Dagtotaal (ml)</span>
             <span class="legend-item"><span class="legend-dash"></span> Dagdoel (<span id="chartGoalLabel">561</span> ml)</span>
@@ -1518,6 +1531,7 @@
           <h2 class="chart-title">Bijzonderheden per dag</h2>
           <p class="chart-sub">Aantal keer vitamines, poepluiers en gespuugd</p>
           <div id="particularitiesChartWrap" class="svg-wrap"></div>
+          <div id="partSwipeHint" class="swipe-hint hidden">← Swipe om eerdere dagen te zien</div>
           <div class="chart-legend">
             <span class="legend-item"><span class="legend-dot" style="background:var(--teal);"></span> 💧 Vitamines</span>
             <span class="legend-item"><span class="legend-dot" style="background:var(--poop);"></span> 💩 Poepluier</span>
@@ -2692,8 +2706,21 @@
       }
 
       /* -------------------------------------------------------------------
-         SVG GRAFIEKEN (VOLLEDIG ZELFGEMAAKT, RESPONSIVE)
+         SVG GRAFIEKEN (VOLLEDIG ZELFGEMAAKT, HORIZONTAAL SWIPEBAAR)
          ------------------------------------------------------------------- */
+      function scrollChartToEnd(wrap, hintEl) {
+        if (!wrap) return;
+        requestAnimationFrame(function () {
+          var isScrollable = wrap.scrollWidth > wrap.clientWidth + 4;
+          if (hintEl) {
+            hintEl.classList.toggle('hidden', !isScrollable);
+          }
+          if (isScrollable) {
+            wrap.scrollLeft = wrap.scrollWidth;
+          }
+        });
+      }
+
       function renderCharts() {
         renderWeightChart();
         renderFeedChart();
@@ -2702,21 +2729,24 @@
 
       function renderWeightChart() {
         var wrap = document.getElementById('weightChartWrap');
+        var hint = document.getElementById('weightSwipeHint');
         var list = document.getElementById('weightHistoryList');
         var weights = getSortedWeights();
 
         if (weights.length === 0) {
           wrap.innerHTML = '<div class="empty-box"><strong>Nog geen gewichtsmetingen</strong>Voeg een meting toe op het tabblad Vandaag.</div>';
+          if (hint) hint.classList.add('hidden');
           list.innerHTML = '';
           return;
         }
 
-        var W = 380;
-        var H = 190;
         var padL = 44;
-        var padR = 22;
+        var padR = 26;
         var padT = 22;
         var padB = 34;
+        var minStepW = 58;
+        var W = Math.max(380, padL + padR + Math.max(1, weights.length - 1) * minStepW);
+        var H = 190;
         var plotW = W - padL - padR;
         var plotH = H - padT - padB;
 
@@ -2758,11 +2788,13 @@
         }).join('');
 
         wrap.innerHTML =
-          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gewichtsontwikkeling in grammen">' +
+          '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 380 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Gewichtsontwikkeling in grammen">' +
             gridSvg +
             (weights.length > 1 ? '<polyline fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '" />' : '') +
             dotsSvg +
           '</svg>';
+
+        scrollChartToEnd(wrap, hint);
 
         list.innerHTML = '';
         weights.slice().reverse().forEach(function (w) {
@@ -2794,6 +2826,7 @@
 
       function renderFeedChart() {
         var wrap = document.getElementById('feedChartWrap');
+        var hint = document.getElementById('feedSwipeHint');
         var goal = getDailyGoalMl();
         document.getElementById('chartGoalLabel').textContent = goal;
 
@@ -2808,16 +2841,17 @@
         var dates = Object.keys(totalsByDate).sort(function (a, b) { return a.localeCompare(b); });
         if (dates.length === 0) {
           wrap.innerHTML = '<div class="empty-box"><strong>Nog geen voedingen</strong>Zodra je voedingen toevoegt zie je hier het dagoverzicht.</div>';
+          if (hint) hint.classList.add('hidden');
           return;
         }
-        dates = dates.slice(-8);
 
-        var W = 380;
-        var H = 195;
         var padL = 42;
         var padR = 14;
         var padT = 22;
         var padB = 34;
+        var minSlotW = 46;
+        var W = Math.max(380, padL + padR + dates.length * minSlotW);
+        var H = 195;
         var plotW = W - padL - padR;
         var plotH = H - padT - padB;
 
@@ -2854,15 +2888,18 @@
         var goalLine = '<line x1="' + padL + '" y1="' + goalY + '" x2="' + (W - padR) + '" y2="' + goalY + '" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="5,4" />';
 
         wrap.innerHTML =
-          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Voedingen per dag in milliliter">' +
+          '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 380 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Voedingen per dag in milliliter">' +
             gridSvg +
             barsSvg +
             goalLine +
           '</svg>';
+
+        scrollChartToEnd(wrap, hint);
       }
 
       function renderParticularitiesChart() {
         var wrap = document.getElementById('particularitiesChartWrap');
+        var hint = document.getElementById('partSwipeHint');
         if (!wrap) return;
 
         var countsByDate = {};
@@ -2880,9 +2917,9 @@
         var dates = Object.keys(countsByDate).sort(function (a, b) { return a.localeCompare(b); });
         if (dates.length === 0) {
           wrap.innerHTML = '<div class="empty-box"><strong>Nog geen bijzonderheden</strong>Zodra je vitamines, een poepluier of spugen registreert zie je hier het dagoverzicht.</div>';
+          if (hint) hint.classList.add('hidden');
           return;
         }
-        dates = dates.slice(-8);
 
         var maxV = 1;
         dates.forEach(function (d) {
@@ -2891,12 +2928,13 @@
         });
         var yMax = Math.max(2, maxV);
 
-        var W = 380;
-        var H = 195;
         var padL = 34;
         var padR = 14;
         var padT = 22;
         var padB = 34;
+        var minSlotW = 48;
+        var W = Math.max(380, padL + padR + dates.length * minSlotW);
+        var H = 195;
         var plotW = W - padL - padR;
         var plotH = H - padT - padB;
 
@@ -2944,10 +2982,12 @@
         }).join('');
 
         wrap.innerHTML =
-          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Aantal bijzonderheden per dag">' +
+          '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 380 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Aantal bijzonderheden per dag">' +
             gridSvg +
             barsSvg +
           '</svg>';
+
+        scrollChartToEnd(wrap, hint);
       }
 
       /* -------------------------------------------------------------------
