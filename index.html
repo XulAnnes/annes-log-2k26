@@ -897,27 +897,7 @@
       border-bottom: 1px solid var(--border-soft);
       gap: 8px;
     }
-
-    .day-group-title {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .day-group-title span {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-soft);
-    }
-
-    .day-group-sub {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--teal);
-      white-space: nowrap;
-    }
-
-    /* Tab 3: Grafieken (horizontaal swipebaar) */
+    /* Tab 3: Grafieken (horizontaal swipebaar met vaste Y-as) */
     .chart-title {
       margin: 0 0 2px;
       font-size: 15px;
@@ -933,6 +913,26 @@
 
     .svg-wrap {
       width: 100%;
+      overflow-x: hidden;
+      overflow-y: hidden;
+    }
+
+    .chart-layout {
+      display: flex;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .chart-yaxis {
+      flex: 0 0 auto;
+      background: var(--bg-card);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .chart-scroll {
+      flex: 1 1 auto;
+      min-width: 0;
       overflow-x: auto;
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
@@ -1665,6 +1665,12 @@
 
       <form id="settingsForm" class="modal-body">
         <div class="field">
+          <label for="settingsDateInput">Ingangsdatum van deze wijziging</label>
+          <input type="date" id="settingsDateInput" class="input" required />
+          <div class="field-help">Historische dagen vóór deze datum behouden de oude instellingen.</div>
+        </div>
+
+        <div class="field">
           <label for="factorInput">Voedingsfactor (ml per kg per 24 uur)</label>
           <input type="number" id="factorInput" class="input" min="50" max="250" step="5" inputmode="numeric" required />
           <div class="field-help">Standaard 150 ml/kg/24u.</div>
@@ -1680,6 +1686,9 @@
           <button type="button" id="cancelSettingsBtn" class="btn-secondary">Annuleren</button>
           <button type="submit" class="btn-primary">Opslaan</button>
         </div>
+
+        <!-- Overzicht van ingestelde periodes -->
+        <div id="settingsHistoryList" class="weight-history-list" style="margin-top:4px;"></div>
 
         <!-- CSV export & aanvullen zonder dubbele regels -->
         <div class="io-zone">
@@ -1733,6 +1742,7 @@
         theme: loadSavedTheme(),
         mlPerKg: 150,
         intervalHours: 3,
+        settingsHistory: [],
         selectedDate: getTodayStr(),
         weights: [],
         feedings: []
@@ -1916,9 +1926,54 @@
         return sorted[sorted.length - 1];
       }
 
-      function getDailyGoalMl() {
-        var latest = getLatestWeight();
-        return Math.round((latest.grams / 1000) * state.mlPerKg);
+      // Haal het gewicht op dat gold op een specifieke datum (meest recente meting <= dateStr, of oudste meting)
+      function getWeightForDate(dateStr) {
+        var sorted = getSortedWeights();
+        if (sorted.length === 0) return { date: dateStr || getTodayStr(), grams: 3740 };
+        var match = null;
+        for (var i = 0; i < sorted.length; i++) {
+          if (sorted[i].date <= dateStr) {
+            match = sorted[i];
+          } else {
+            break;
+          }
+        }
+        return match || sorted[0];
+      }
+
+      function getSortedSettingsHistory() {
+        var list = Array.isArray(state.settingsHistory) ? state.settingsHistory.slice() : [];
+        if (list.length === 0) {
+          return [{
+            date: '2000-01-01',
+            mlPerKg: state.mlPerKg || 150,
+            intervalHours: state.intervalHours || 3
+          }];
+        }
+        return list.sort(function (a, b) {
+          return a.date.localeCompare(b.date);
+        });
+      }
+
+      // Haal de instellingen op die golden op een specifieke datum
+      function getSettingsForDate(dateStr) {
+        var sorted = getSortedSettingsHistory();
+        var match = null;
+        for (var i = 0; i < sorted.length; i++) {
+          if (sorted[i].date <= dateStr) {
+            match = sorted[i];
+          } else {
+            break;
+          }
+        }
+        return match || sorted[0];
+      }
+
+      function getDailyGoalMl(dateStr) {
+        var targetDate = dateStr || state.selectedDate || getTodayStr();
+        var w = getWeightForDate(targetDate);
+        var s = getSettingsForDate(targetDate);
+        return Math.round((w.grams / 1000) * s.mlPerKg);
       }
 
       /* -------------------------------------------------------------------
@@ -2481,12 +2536,13 @@
         var nextCountEl = document.getElementById('nextFeedCountdown');
 
         var actualFeedings = state.feedings.filter(isActualFeeding);
+        var activeSettings = getSettingsForDate(getTodayStr());
 
         if (actualFeedings.length === 0) {
           agoEl.textContent = 'Nog geen voeding';
           detailEl.textContent = 'Voeg de eerste voeding toe';
           nextTimeEl.textContent = '--:--';
-          nextCountEl.textContent = 'elke ' + String(state.intervalHours).replace('.', ',') + ' uur';
+          nextCountEl.textContent = 'elke ' + String(activeSettings.intervalHours).replace('.', ',') + ' uur';
           nextCountEl.className = 'timer-next-count';
           return;
         }
@@ -2504,7 +2560,8 @@
         agoEl.textContent = h > 0 ? (h + 'u ' + m + 'm geleden') : (m + 'm geleden');
         detailEl.textContent = last.ml + ' ml om ' + last.time + ' (' + formatDutchDate(last.date) + ')';
 
-        var nextTs = lastTs + state.intervalHours * 3600000;
+        var lastSettings = getSettingsForDate(last.date);
+        var nextTs = lastTs + lastSettings.intervalHours * 3600000;
         var nextDate = new Date(nextTs);
         nextTimeEl.textContent = pad2(nextDate.getHours()) + ':' + pad2(nextDate.getMinutes());
 
@@ -2525,7 +2582,7 @@
 
       function renderSummaryAndWeight() {
         var latest = getLatestWeight();
-        var goal = getDailyGoalMl();
+        var goal = getDailyGoalMl(state.selectedDate);
 
         var dayItems = state.feedings.filter(function (f) { return f.date === state.selectedDate; });
         var drunk = dayItems.reduce(function (sum, f) {
@@ -2708,15 +2765,15 @@
       /* -------------------------------------------------------------------
          SVG GRAFIEKEN (VOLLEDIG ZELFGEMAAKT, HORIZONTAAL SWIPEBAAR)
          ------------------------------------------------------------------- */
-      function scrollChartToEnd(wrap, hintEl) {
-        if (!wrap) return;
+      function scrollChartToEnd(scrollEl, hintEl) {
+        if (!scrollEl) return;
         requestAnimationFrame(function () {
-          var isScrollable = wrap.scrollWidth > wrap.clientWidth + 4;
+          var isScrollable = scrollEl.scrollWidth > scrollEl.clientWidth + 4;
           if (hintEl) {
             hintEl.classList.toggle('hidden', !isScrollable);
           }
           if (isScrollable) {
-            wrap.scrollLeft = wrap.scrollWidth;
+            scrollEl.scrollLeft = scrollEl.scrollWidth;
           }
         });
       }
@@ -2740,12 +2797,13 @@
           return;
         }
 
-        var padL = 44;
+        var yAxisW = 42;
+        var padL = 16;
         var padR = 26;
         var padT = 22;
         var padB = 34;
         var minStepW = 58;
-        var W = Math.max(380, padL + padR + Math.max(1, weights.length - 1) * minStepW);
+        var W = Math.max(338, padL + padR + Math.max(1, weights.length - 1) * minStepW);
         var H = 190;
         var plotW = W - padL - padR;
         var plotH = H - padT - padB;
@@ -2770,12 +2828,13 @@
           return padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
         };
 
+        var yAxisSvg = '';
         var gridSvg = '';
         for (var g = 0; g <= 2; g++) {
           var gv = Math.round(minV + ((maxV - minV) / 2) * g);
           var gy = yFor(gv);
-          gridSvg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
-          gridSvg += '<text x="' + (padL - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
+          gridSvg += '<line x1="0" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
+          yAxisSvg += '<text x="' + (yAxisW - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
         }
 
         var pts = weights.map(function (w, i) { return xFor(i).toFixed(1) + ',' + yFor(w.grams).toFixed(1); }).join(' ');
@@ -2788,13 +2847,22 @@
         }).join('');
 
         wrap.innerHTML =
-          '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 380 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Gewichtsontwikkeling in grammen">' +
-            gridSvg +
-            (weights.length > 1 ? '<polyline fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '" />' : '') +
-            dotsSvg +
-          '</svg>';
+          '<div class="chart-layout">' +
+            '<div class="chart-yaxis">' +
+              '<svg width="' + yAxisW + '" height="' + H + '" viewBox="0 0 ' + yAxisW + ' ' + H + '" aria-hidden="true">' +
+                yAxisSvg +
+              '</svg>' +
+            '</div>' +
+            '<div class="chart-scroll">' +
+              '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 338 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Gewichtsontwikkeling in grammen">' +
+                gridSvg +
+                (weights.length > 1 ? '<polyline fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '" />' : '') +
+                dotsSvg +
+              '</svg>' +
+            '</div>' +
+          '</div>';
 
-        scrollChartToEnd(wrap, hint);
+        scrollChartToEnd(wrap.querySelector('.chart-scroll'), hint);
 
         list.innerHTML = '';
         weights.slice().reverse().forEach(function (w) {
@@ -2827,8 +2895,8 @@
       function renderFeedChart() {
         var wrap = document.getElementById('feedChartWrap');
         var hint = document.getElementById('feedSwipeHint');
-        var goal = getDailyGoalMl();
-        document.getElementById('chartGoalLabel').textContent = goal;
+        var currentGoal = getDailyGoalMl(getTodayStr());
+        document.getElementById('chartGoalLabel').textContent = currentGoal;
 
         var totalsByDate = {};
         state.feedings.forEach(function (f) {
@@ -2845,56 +2913,88 @@
           return;
         }
 
-        var padL = 42;
+        // Bereken voor elke dag het exacte dagdoel op basis van gewicht + instellingen op die datum
+        var goalsByDate = dates.map(function (d) { return getDailyGoalMl(d); });
+
+        var yAxisW = 38;
+        var padL = 6;
         var padR = 14;
         var padT = 22;
         var padB = 34;
         var minSlotW = 46;
-        var W = Math.max(380, padL + padR + dates.length * minSlotW);
+        var W = Math.max(342, padL + padR + dates.length * minSlotW);
         var H = 195;
         var plotW = W - padL - padR;
         var plotH = H - padT - padB;
 
-        var maxV = Math.max(goal, Math.max.apply(null, dates.map(function (d) { return totalsByDate[d]; })));
+        var maxGoal = Math.max.apply(null, goalsByDate);
+        var maxDrink = Math.max.apply(null, dates.map(function (d) { return totalsByDate[d]; }));
+        var maxV = Math.max(maxGoal, maxDrink);
         maxV = Math.ceil((maxV * 1.15) / 50) * 50 || 600;
 
         var yFor = function (v) {
           return padT + plotH - (v / maxV) * plotH;
         };
 
+        var yAxisSvg = '';
         var gridSvg = '';
         for (var g = 0; g <= 2; g++) {
           var gv = Math.round((maxV / 2) * g);
           var gy = yFor(gv);
-          gridSvg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
-          gridSvg += '<text x="' + (padL - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
+          gridSvg += '<line x1="0" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
+          yAxisSvg += '<text x="' + (yAxisW - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
         }
 
         var slotW = plotW / dates.length;
         var barW = Math.min(30, slotW * 0.62);
         var barsSvg = dates.map(function (d, i) {
           var val = totalsByDate[d];
+          var dayGoal = goalsByDate[i];
           var cx = padL + slotW * i + slotW / 2;
           var x = cx - barW / 2;
           var y = yFor(val);
           var h = Math.max(2, padT + plotH - y);
-          var color = val >= goal ? 'var(--teal)' : 'var(--amber)';
+          var color = val >= dayGoal ? 'var(--teal)' : 'var(--amber)';
           return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="' + color + '" opacity="0.9" />' +
                  '<text x="' + cx.toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text-main)">' + val + '</text>' +
                  '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="9.5" fill="var(--text-soft)">' + escapeHtml(formatShortDate(d)) + '</text>';
         }).join('');
 
-        var goalY = yFor(goal).toFixed(1);
-        var goalLine = '<line x1="' + padL + '" y1="' + goalY + '" x2="' + (W - padR) + '" y2="' + goalY + '" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="5,4" />';
+        // Stapsgewijze dagdoellijn: horizontaal per doel-periode, verticale stap bij wijziging
+        var goalSegments = [];
+        for (var i = 0; i < dates.length; i++) {
+          var xStart = padL + slotW * i;
+          var xEnd = padL + slotW * (i + 1);
+          var gySeg = yFor(goalsByDate[i]);
+          goalSegments.push(
+            '<line x1="' + xStart.toFixed(1) + '" y1="' + gySeg.toFixed(1) + '" x2="' + xEnd.toFixed(1) + '" y2="' + gySeg.toFixed(1) + '" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="5,4" />'
+          );
+          if (i > 0 && goalsByDate[i] !== goalsByDate[i - 1]) {
+            var prevY = yFor(goalsByDate[i - 1]);
+            goalSegments.push(
+              '<line x1="' + xStart.toFixed(1) + '" y1="' + prevY.toFixed(1) + '" x2="' + xStart.toFixed(1) + '" y2="' + gySeg.toFixed(1) + '" stroke="var(--amber)" stroke-width="1.2" stroke-dasharray="2,3" opacity="0.7" />'
+            );
+          }
+        }
+        var goalLine = goalSegments.join('');
 
         wrap.innerHTML =
-          '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 380 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Voedingen per dag in milliliter">' +
-            gridSvg +
-            barsSvg +
-            goalLine +
-          '</svg>';
+          '<div class="chart-layout">' +
+            '<div class="chart-yaxis">' +
+              '<svg width="' + yAxisW + '" height="' + H + '" viewBox="0 0 ' + yAxisW + ' ' + H + '" aria-hidden="true">' +
+                yAxisSvg +
+              '</svg>' +
+            '</div>' +
+            '<div class="chart-scroll">' +
+              '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 342 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Voedingen per dag in milliliter">' +
+                gridSvg +
+                barsSvg +
+                goalLine +
+              '</svg>' +
+            '</div>' +
+          '</div>';
 
-        scrollChartToEnd(wrap, hint);
+        scrollChartToEnd(wrap.querySelector('.chart-scroll'), hint);
       }
 
       function renderParticularitiesChart() {
@@ -2908,86 +3008,95 @@
             countsByDate[f.date] = { vitamins: 0, poop: 0, spit: 0 };
           }
           if (f.tags) {
-            if (f.tags.vitamins) countsByDate[f.date].vitamins += 1;
-            if (f.tags.poop) countsByDate[f.date].poop += 1;
-            if (f.tags.spit) countsByDate[f.date].spit += 1;
+            if (f.tags.vitamins) countsByDate[f.date].vitamins++;
+            if (f.tags.poop) countsByDate[f.date].poop++;
+            if (f.tags.spit) countsByDate[f.date].spit++;
           }
         });
 
         var dates = Object.keys(countsByDate).sort(function (a, b) { return a.localeCompare(b); });
         if (dates.length === 0) {
-          wrap.innerHTML = '<div class="empty-box"><strong>Nog geen bijzonderheden</strong>Zodra je vitamines, een poepluier of spugen registreert zie je hier het dagoverzicht.</div>';
+          wrap.innerHTML = '<div class="empty-box"><strong>Nog geen bijzonderheden</strong>Zodra je bijzonderheden logt zie je hier het overzicht.</div>';
           if (hint) hint.classList.add('hidden');
           return;
         }
 
-        var maxV = 1;
+        var maxCount = 1;
         dates.forEach(function (d) {
           var c = countsByDate[d];
-          maxV = Math.max(maxV, c.vitamins, c.poop, c.spit);
+          maxCount = Math.max(maxCount, c.vitamins, c.poop, c.spit);
         });
-        var yMax = Math.max(2, maxV);
+        var maxV = Math.max(2, Math.ceil(maxCount));
 
-        var padL = 34;
+        var yAxisW = 30;
+        var padL = 8;
         var padR = 14;
-        var padT = 22;
+        var padT = 20;
         var padB = 34;
-        var minSlotW = 48;
-        var W = Math.max(380, padL + padR + dates.length * minSlotW);
-        var H = 195;
+        var minSlotW = 54;
+        var W = Math.max(350, padL + padR + dates.length * minSlotW);
+        var H = 185;
         var plotW = W - padL - padR;
         var plotH = H - padT - padB;
 
         var yFor = function (v) {
-          return padT + plotH - (v / yMax) * plotH;
+          return padT + plotH - (v / maxV) * plotH;
         };
 
+        var yAxisSvg = '';
         var gridSvg = '';
-        var step = yMax <= 4 ? 1 : Math.ceil(yMax / 4);
-        for (var gv = 0; gv <= yMax; gv += step) {
+        var step = maxV <= 4 ? 1 : Math.ceil(maxV / 4);
+        for (var gv = 0; gv <= maxV; gv += step) {
           var gy = yFor(gv);
-          gridSvg += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="var(--border-soft)" stroke-width="1" />';
-          gridSvg += '<text x="' + (padL - 6) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
+          gridSvg += '<line x1="0" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
+          yAxisSvg += '<text x="' + (yAxisW - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
         }
 
         var slotW = plotW / dates.length;
-        var groupW = Math.min(34, slotW * 0.72);
+        var barW = Math.min(11, slotW * 0.22);
         var gap = 2;
-        var barW = (groupW - gap * 2) / 3;
-        var series = [
-          { key: 'vitamins', color: 'var(--teal)' },
-          { key: 'poop', color: 'var(--poop)' },
-          { key: 'spit', color: 'var(--rose)' }
-        ];
 
         var barsSvg = dates.map(function (d, i) {
           var c = countsByDate[d];
           var cx = padL + slotW * i + slotW / 2;
-          var startX = cx - groupW / 2;
+          var totalGroupW = barW * 3 + gap * 2;
+          var startX = cx - totalGroupW / 2;
 
-          var inner = series.map(function (s, sIdx) {
-            var val = c[s.key];
-            var x = startX + sIdx * (barW + gap);
-            if (val <= 0) {
-              return '<rect x="' + x.toFixed(1) + '" y="' + (padT + plotH - 2).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="2" rx="1" fill="' + s.color + '" opacity="0.2" />';
-            }
-            var y = yFor(val);
-            var h = Math.max(2, padT + plotH - y);
-            return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + s.color + '" opacity="0.92" />' +
-                   '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="700" fill="var(--text-main)">' + val + '</text>';
+          var items = [
+            { val: c.vitamins, color: 'var(--teal)' },
+            { val: c.poop, color: 'var(--poop)' },
+            { val: c.spit, color: 'var(--rose)' }
+          ];
+
+          var groupBars = items.map(function (it, idx) {
+            if (it.val === 0) return '';
+            var bx = startX + idx * (barW + gap);
+            var by = yFor(it.val);
+            var bh = Math.max(2, padT + plotH - by);
+            return '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="3" fill="' + it.color + '" opacity="0.92" />' +
+                   '<text x="' + (bx + barW / 2).toFixed(1) + '" y="' + (by - 4).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--text-main)">' + it.val + '</text>';
           }).join('');
 
-          return inner +
+          return groupBars +
                  '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="9.5" fill="var(--text-soft)">' + escapeHtml(formatShortDate(d)) + '</text>';
         }).join('');
 
         wrap.innerHTML =
-          '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 380 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Aantal bijzonderheden per dag">' +
-            gridSvg +
-            barsSvg +
-          '</svg>';
+          '<div class="chart-layout">' +
+            '<div class="chart-yaxis">' +
+              '<svg width="' + yAxisW + '" height="' + H + '" viewBox="0 0 ' + yAxisW + ' ' + H + '" aria-hidden="true">' +
+                yAxisSvg +
+              '</svg>' +
+            '</div>' +
+            '<div class="chart-scroll">' +
+              '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 350 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Bijzonderheden per dag">' +
+                gridSvg +
+                barsSvg +
+              '</svg>' +
+            '</div>' +
+          '</div>';
 
-        scrollChartToEnd(wrap, hint);
+        scrollChartToEnd(wrap.querySelector('.chart-scroll'), hint);
       }
 
       /* -------------------------------------------------------------------
@@ -3089,6 +3198,25 @@
 
       function closeSettingsModal() {
         document.getElementById('settingsModal').classList.add('hidden');
+      }
+
+      function renderSettingsHistoryList() {
+        var list = document.getElementById('settingsHistoryList');
+        if (!list) return;
+        var items = getSortedSettingsHistory().slice().reverse();
+        if (items.length === 0) {
+          list.innerHTML = '';
+          return;
+        }
+        list.innerHTML = '<div style="font-size:12px; font-weight:700; color:var(--text-soft); margin-bottom:2px;">Historie instellingen</div>';
+        items.forEach(function (entry) {
+          var row = document.createElement('div');
+          row.className = 'wh-item';
+          row.innerHTML =
+            '<span class="wh-date">Vanaf ' + escapeHtml(formatShortDate(entry.date)) + ' (' + escapeHtml(entry.date) + ')</span>' +
+            '<span class="wh-val">' + entry.mlPerKg + ' ml/kg • ' + String(entry.intervalHours).replace('.', ',') + 'u</span>';
+          list.appendChild(row);
+        });
       }
 
       /* -------------------------------------------------------------------
@@ -3285,8 +3413,12 @@
 
         // Instellingen modal
         document.getElementById('openSettingsBtn').addEventListener('click', function () {
-          document.getElementById('factorInput').value = state.mlPerKg;
-          document.getElementById('intervalInput').value = state.intervalHours;
+          var today = getTodayStr();
+          var cur = getSettingsForDate(today);
+          document.getElementById('settingsDateInput').value = today;
+          document.getElementById('factorInput').value = cur.mlPerKg;
+          document.getElementById('intervalInput').value = cur.intervalHours;
+          renderSettingsHistoryList();
           document.getElementById('settingsModal').classList.remove('hidden');
         });
         document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
@@ -3319,16 +3451,33 @@
         document.getElementById('settingsForm').addEventListener('submit', function (e) {
           e.preventDefault();
           if (!ensureCloudReadyForWrite()) return;
-          state.mlPerKg = Math.max(50, Math.min(250, Number(document.getElementById('factorInput').value) || 150));
-          state.intervalHours = Math.max(1, Math.min(8, Number(document.getElementById('intervalInput').value) || 3));
+          var effDate = normalizeDateStr(document.getElementById('settingsDateInput').value) || getTodayStr();
+          var newFactor = Math.max(50, Math.min(250, Number(document.getElementById('factorInput').value) || 150));
+          var newInterval = Math.max(1, Math.min(8, Number(document.getElementById('intervalInput').value) || 3));
+
+          if (!Array.isArray(state.settingsHistory)) {
+            state.settingsHistory = [];
+          }
+          var existingIdx = state.settingsHistory.findIndex(function (x) { return x.date === effDate; });
+          if (existingIdx !== -1) {
+            state.settingsHistory[existingIdx] = { date: effDate, mlPerKg: newFactor, intervalHours: newInterval };
+          } else {
+            state.settingsHistory.push({ date: effDate, mlPerKg: newFactor, intervalHours: newInterval });
+          }
+
+          var latestSettings = getSettingsForDate(getTodayStr());
+          state.mlPerKg = latestSettings.mlPerKg;
+          state.intervalHours = latestSettings.intervalHours;
+
           cloudCall('saveSettings', {
             mlPerKg: state.mlPerKg,
             intervalHours: state.intervalHours,
+            history: state.settingsHistory,
             seeded: true
           });
           closeSettingsModal();
           renderAll();
-          showToast('Instellingen opgeslagen');
+          showToast('Instellingen opgeslagen per ' + formatShortDate(effDate));
         });
 
         // Bevestigingsmodal
@@ -3390,6 +3539,15 @@
           }
           if (typeof data.intervalHours === 'number' && data.intervalHours > 0) {
             state.intervalHours = data.intervalHours;
+          }
+          if (Array.isArray(data.history)) {
+            state.settingsHistory = data.history.map(function (h) {
+              return {
+                date: normalizeDateStr(h.date) || '2000-01-01',
+                mlPerKg: Number(h.mlPerKg) || 150,
+                intervalHours: Number(h.intervalHours) || 3
+              };
+            }).filter(function (h) { return h.date; });
           }
           renderAll();
         },
@@ -3553,6 +3711,7 @@
       await setDoc(settingsRef, {
         mlPerKg: Number(settings.mlPerKg) || 150,
         intervalHours: Number(settings.intervalHours) || 3,
+        history: Array.isArray(settings.history) ? settings.history : [],
         seeded: true
       });
     };
