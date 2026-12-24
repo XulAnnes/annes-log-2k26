@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="nl" class="dark">
 <head>
@@ -897,6 +898,26 @@
       border-bottom: 1px solid var(--border-soft);
       gap: 8px;
     }
+
+    .day-group-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .day-group-title span {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-soft);
+    }
+
+    .day-group-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--teal);
+      white-space: nowrap;
+    }
+
     /* Tab 3: Grafieken (horizontaal swipebaar met vaste Y-as) */
     .chart-title {
       margin: 0 0 2px;
@@ -1325,7 +1346,7 @@
           <button type="button" id="themeBtn" class="icon-btn theme-btn" aria-label="Wissel donkere of lichte modus" title="Thema wisselen">
             <svg id="sunIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l-1.41 1.41"/>
             </svg>
             <svg id="moonIcon" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
@@ -1386,14 +1407,14 @@
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
               Laatste voeding
             </div>
-            <div id="lastFeedAgo" class="timer-main">Nog geen voeding</div>
-            <div id="lastFeedDetail" class="timer-sub">Voeg de eerste voeding toe</div>
+            <div id="lastFeedAgo" class="timer-main">Gegevens laden...</div>
+            <div id="lastFeedDetail" class="timer-sub">Verbinden met database...</div>
           </div>
 
           <div class="timer-next">
             <span class="timer-next-label">Volgende voeding</span>
             <span id="nextFeedTime" class="timer-next-time">--:--</span>
-            <span id="nextFeedCountdown" class="timer-next-count">elke 3 uur</span>
+            <span id="nextFeedCountdown" class="timer-next-count">laden...</span>
           </div>
         </section>
 
@@ -1403,10 +1424,10 @@
             <div>
               <div class="summary-title">Gedronken op deze dag</div>
               <div class="summary-figures">
-                <span id="totalDrunkMl" class="summary-big">0</span>
-                <span class="summary-goal">/ <span id="dailyGoalMl">561</span> ml</span>
+                <span id="totalDrunkMl" class="summary-big">—</span>
+                <span class="summary-goal">/ <span id="dailyGoalMl">—</span> ml</span>
               </div>
-              <div class="summary-note">milliliter inclusief water en poeder</div>
+              <div class="summary-note">ml water</div>
             </div>
           </div>
 
@@ -1415,8 +1436,8 @@
           </div>
 
           <div class="summary-bottom">
-            <span id="remainingText" class="summary-rem">Nog 561 ml te gaan</span>
-            <span id="feedCountText" class="summary-count">0 voedingen</span>
+            <span id="remainingText" class="summary-rem">Gegevens laden...</span>
+            <span id="feedCountText" class="summary-count">laden...</span>
           </div>
 
           <div id="vitaminsWarningBanner" class="vit-warning hidden" role="alert">
@@ -1485,19 +1506,15 @@
         <div class="section-row">
           <div>
             <h2>Alle dagen</h2>
-            <div id="allDaysMeta" style="font-size:12px; color:var(--text-soft);">0 voedingen totaal</div>
+            <div id="allDaysMeta" style="font-size:12px; color:var(--text-soft);">Gegevens laden...</div>
           </div>
-          <button type="button" id="addFeedAllBtn" class="add-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Voeding toevoegen
-          </button>
         </div>
 
         <div id="allDaysList"></div>
 
         <div id="allEmptyBox" class="empty-box hidden">
           <strong>Nog geen voedingen opgeslagen</strong>
-          Voeg een voeding toe via de knop hierboven.
+          Voeg een voeding toe via het tabblad Vandaag.
         </div>
       </div>
 
@@ -1508,20 +1525,31 @@
         <!-- Grafiek 1: Gewichtsontwikkeling -->
         <section class="card">
           <h2 class="chart-title">Gewichtsontwikkeling (gram)</h2>
-          <p class="chart-sub">Alle gewichtsmetingen gesorteerd op datum</p>
+          <p class="chart-sub">GGD/TNO groeicurve (jongen, geboren 3 dec 2026, 3732 g)</p>
           <div id="weightChartWrap" class="svg-wrap"></div>
           <div id="weightSwipeHint" class="swipe-hint hidden">← Swipe om eerdere metingen te zien</div>
-          <div class="weight-history-list" id="weightHistoryList"></div>
+          <div class="chart-legend" style="margin-top:6px;">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--teal);"></span> Metingen</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#34d399; opacity:0.6;"></span> 0 SD (gem.)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#fbbf24; opacity:0.5;"></span> ±1 SD</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#fb7185; opacity:0.5;"></span> ±2 SD</span>
+          </div>
+          <details id="weightHistoryDetails" style="margin-top:12px; border-top:1px solid var(--border-soft); padding-top:10px;">
+            <summary id="weightHistorySummary" style="cursor:pointer; font-size:12.5px; font-weight:700; color:var(--teal); list-style:none;">
+              ▾ Toon alle gewichtsmetingen
+            </summary>
+            <div class="weight-history-list" id="weightHistoryList" style="border-top:none; padding-top:8px; margin-top:4px;"></div>
+          </details>
         </section>
 
         <!-- Grafiek 2: Voedingen per dag -->
         <section class="card">
-          <h2 class="chart-title">Voedingen per dag (ml incl. water &amp; poeder)</h2>
+          <h2 class="chart-title">Voedingen per dag (ml water)</h2>
           <p class="chart-sub">Dagtotaal vergeleken met het huidige dagdoel</p>
           <div id="feedChartWrap" class="svg-wrap"></div>
           <div id="feedSwipeHint" class="swipe-hint hidden">← Swipe om eerdere dagen te zien</div>
           <div class="chart-legend">
-            <span class="legend-item"><span class="legend-dot" style="background:var(--teal);"></span> Dagtotaal (ml)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--teal);"></span> Dagtotaal (ml water)</span>
             <span class="legend-item"><span class="legend-dash"></span> Dagdoel (<span id="chartGoalLabel">561</span> ml)</span>
           </div>
         </section>
@@ -1570,7 +1598,7 @@
         </div>
 
         <div id="mlFieldGroup" class="field">
-          <label for="feedMlInput">Hoeveelheid in milliliter (inclusief water en poeder)</label>
+          <label for="feedMlInput">Hoeveelheid in ml water</label>
           <div class="ml-adjust-wrap">
             <button type="button" id="minus5Btn" class="step-btn" aria-label="Verlaag met 5 ml">-5</button>
             <input type="number" id="feedMlInput" class="input" min="0" max="500" step="1" inputmode="numeric" placeholder="bijv. 70" required style="text-align:center;" />
@@ -1734,8 +1762,58 @@
 
       var THEME_STORAGE_KEY = 'flesjes_tracker_theme';
 
+      // Vaste profielgegevens voor de GGD/TNO groeicurve (jongen, 3 december 2026, 3732 g)
+      var BABY_PROFILE = {
+        gender: 'boy',
+        birthDate: '2026-12-03',
+        birthWeightGrams: 3732
+      };
+
       // Flag zodat de app kan controleren of de Firebase ES-module correct opstart
       window.__firebaseModuleBooted = false;
+
+      // Vereenvoudigde GGD/TNO referentietabel (leeftijd in weken -> [ -2 SD, -1 SD, 0 SD, +1 SD, +2 SD ] in gram)
+      var GGD_WEIGHT_CURVES = {
+        girl: [
+          [0, 2600, 3000, 3400, 3850, 4300],
+          [2, 2900, 3350, 3800, 4300, 4800],
+          [4, 3350, 3800, 4300, 4850, 5400],
+          [8, 4100, 4650, 5200, 5850, 6500],
+          [13, 4700, 5300, 5950, 6650, 7400],
+          [17, 5200, 5850, 6550, 7300, 8100],
+          [26, 5950, 6700, 7450, 8300, 9200],
+          [39, 6800, 7600, 8450, 9400, 10400],
+          [52, 7400, 8300, 9250, 10300, 11400]
+        ],
+        boy: [
+          [0, 2700, 3100, 3550, 4000, 4500],
+          [2, 3050, 3500, 3950, 4450, 5000],
+          [4, 3550, 4050, 4550, 5100, 5700],
+          [8, 4400, 4950, 5600, 6250, 6950],
+          [13, 5100, 5750, 6450, 7200, 8000],
+          [17, 5650, 6350, 7100, 7900, 8750],
+          [26, 6500, 7250, 8100, 9000, 9950],
+          [39, 7350, 8200, 9150, 10150, 11200],
+          [52, 8000, 8950, 9950, 11050, 12200]
+        ]
+      };
+
+      function getGgdWeightAtWeeks(gender, weeks) {
+        var table = GGD_WEIGHT_CURVES[gender === 'boy' ? 'boy' : 'girl'];
+        var w = Math.max(0, Number(weeks) || 0);
+        if (w <= table[0][0]) return table[0].slice(1);
+        for (var i = 1; i < table.length; i++) {
+          if (w <= table[i][0]) {
+            var prev = table[i - 1];
+            var curr = table[i];
+            var ratio = (w - prev[0]) / (curr[0] - prev[0]);
+            return [1, 2, 3, 4, 5].map(function (col) {
+              return Math.round(prev[col] + (curr[col] - prev[col]) * ratio);
+            });
+          }
+        }
+        return table[table.length - 1].slice(1);
+      }
 
       var state = {
         activeTab: 'today',
@@ -1745,7 +1823,8 @@
         settingsHistory: [],
         selectedDate: getTodayStr(),
         weights: [],
-        feedings: []
+        feedings: [],
+        isLoadingData: true
       };
 
       var syncDiag = {
@@ -2535,6 +2614,15 @@
         var nextTimeEl = document.getElementById('nextFeedTime');
         var nextCountEl = document.getElementById('nextFeedCountdown');
 
+        if (state.isLoadingData) {
+          agoEl.textContent = 'Gegevens laden...';
+          detailEl.textContent = 'Verbinden met database...';
+          nextTimeEl.textContent = '--:--';
+          nextCountEl.textContent = 'laden...';
+          nextCountEl.className = 'timer-next-count';
+          return;
+        }
+
         var actualFeedings = state.feedings.filter(isActualFeeding);
         var activeSettings = getSettingsForDate(getTodayStr());
 
@@ -2571,16 +2659,33 @@
           var rm = remMin % 60;
           nextCountEl.textContent = rh > 0 ? ('over ' + rh + 'u ' + rm + 'm') : ('over ' + rm + 'm');
           nextCountEl.className = 'timer-next-count';
-        } else if (remMin >= -15) {
-          nextCountEl.textContent = 'Bijna tijd!';
+        } else if (remMin === 0) {
+          nextCountEl.textContent = 'Nu tijd!';
           nextCountEl.className = 'timer-next-count soon';
         } else {
-          nextCountEl.textContent = Math.abs(remMin) + 'm later';
+          var lateMin = Math.abs(remMin);
+          var lh = Math.floor(lateMin / 60);
+          var lm = lateMin % 60;
+          nextCountEl.textContent = lh > 0 ? (lh + 'u ' + lm + 'm later') : (lm + 'm later');
           nextCountEl.className = 'timer-next-count soon';
         }
       }
 
       function renderSummaryAndWeight() {
+        var vitBanner = document.getElementById('vitaminsWarningBanner');
+
+        if (state.isLoadingData) {
+          document.getElementById('totalDrunkMl').textContent = '—';
+          document.getElementById('dailyGoalMl').textContent = '—';
+          document.getElementById('progressFill').style.width = '0%';
+          var loadRemEl = document.getElementById('remainingText');
+          loadRemEl.textContent = 'Gegevens laden...';
+          loadRemEl.className = 'summary-rem';
+          document.getElementById('feedCountText').textContent = 'laden...';
+          if (vitBanner) vitBanner.classList.add('hidden');
+          return;
+        }
+
         var latest = getLatestWeight();
         var goal = getDailyGoalMl(state.selectedDate);
 
@@ -2610,7 +2715,6 @@
         document.getElementById('latestWeightDateText').textContent = formatShortDate(latest.date);
 
         // Waarschuwing tonen als om 13:00 uur die dag nog geen vitamines gelogd zijn
-        var vitBanner = document.getElementById('vitaminsWarningBanner');
         if (vitBanner) {
           var hasVitamins = dayItems.some(function (f) {
             return Boolean(f.tags && f.tags.vitamins);
@@ -2657,11 +2761,11 @@
 
         var amountHtml = item.onlyParticularity
           ? '<span class="feed-ml" style="color:var(--text-muted); font-size:15px;">Alleen bijzonderheid</span>'
-          : '<span class="feed-ml">' + Number(item.ml) + ' ml</span><span class="feed-unit">(incl. water &amp; poeder)</span>';
+          : '<span class="feed-ml">' + Number(item.ml) + ' ml</span><span class="feed-unit">water</span>';
 
         var confirmSummary = item.onlyParticularity
           ? 'de bijzonderheid van ' + item.time + ' op ' + formatDutchDate(item.date)
-          : 'de voeding van ' + item.time + ' (' + item.ml + ' ml) op ' + formatDutchDate(item.date);
+          : 'de voeding van ' + item.time + ' (' + item.ml + ' ml water) op ' + formatDutchDate(item.date);
 
         el.innerHTML =
           '<div class="feed-top">' +
@@ -2706,6 +2810,12 @@
         var empty = document.getElementById('todayEmptyBox');
         list.innerHTML = '';
 
+        if (state.isLoadingData) {
+          empty.classList.add('hidden');
+          list.innerHTML = '<div class="empty-box"><strong>Gegevens laden...</strong>Verbinden met de database...</div>';
+          return;
+        }
+
         var items = state.feedings
           .filter(function (f) { return f.date === state.selectedDate; })
           .sort(function (a, b) { return (a.time || '').localeCompare(b.time || ''); });
@@ -2724,11 +2834,18 @@
         var meta = document.getElementById('allDaysMeta');
         container.innerHTML = '';
 
+        if (state.isLoadingData) {
+          meta.textContent = 'Gegevens laden...';
+          empty.classList.add('hidden');
+          container.innerHTML = '<div class="empty-box"><strong>Gegevens laden...</strong>Verbinden met de database...</div>';
+          return;
+        }
+
         var totalMl = state.feedings.reduce(function (s, f) {
           return s + (isActualFeeding(f) ? (Number(f.ml) || 0) : 0);
         }, 0);
         var actualTotalCount = state.feedings.filter(isActualFeeding).length;
-        meta.textContent = actualTotalCount + (actualTotalCount === 1 ? ' voeding' : ' voedingen') + ' • ' + totalMl + ' ml totaal';
+        meta.textContent = actualTotalCount + (actualTotalCount === 1 ? ' voeding' : ' voedingen') + ' • ' + totalMl + ' ml water totaal';
 
         if (state.feedings.length === 0) {
           empty.classList.remove('hidden');
@@ -2788,41 +2905,59 @@
         var wrap = document.getElementById('weightChartWrap');
         var hint = document.getElementById('weightSwipeHint');
         var list = document.getElementById('weightHistoryList');
-        var weights = getSortedWeights();
+        var summaryEl = document.getElementById('weightHistorySummary');
 
-        if (weights.length === 0) {
-          wrap.innerHTML = '<div class="empty-box"><strong>Nog geen gewichtsmetingen</strong>Voeg een meting toe op het tabblad Vandaag.</div>';
+        if (state.isLoadingData) {
+          wrap.innerHTML = '<div class="empty-box"><strong>Gegevens laden...</strong>Verbinden met de database...</div>';
           if (hint) hint.classList.add('hidden');
           list.innerHTML = '';
+          if (summaryEl) summaryEl.textContent = '▾ Toon alle gewichtsmetingen';
           return;
         }
 
-        var yAxisW = 42;
+        // Zorg dat het geboortegewicht van 3732 g op 3 december 2026 altijd in de grafiek aanwezig is
+        var weights = getSortedWeights();
+        var hasBirthPoint = weights.some(function (w) { return w.date === BABY_PROFILE.birthDate; });
+        var chartWeights = hasBirthPoint
+          ? weights
+          : [{ date: BABY_PROFILE.birthDate, grams: BABY_PROFILE.birthWeightGrams }].concat(weights);
+
+        if (summaryEl) {
+          summaryEl.textContent = '▾ Toon alle gewichtsmetingen (' + weights.length + ')';
+        }
+
+        var birthTs = toTimestamp(BABY_PROFILE.birthDate, '00:00');
+        var weeksList = chartWeights.map(function (w) {
+          return Math.max(0, (toTimestamp(w.date, '00:00') - birthTs) / (7 * 86400000));
+        });
+        var curvePoints = weeksList.map(function (wk) {
+          return getGgdWeightAtWeeks(BABY_PROFILE.gender, wk);
+        });
+
+        var yAxisW = 44;
         var padL = 16;
         var padR = 26;
         var padT = 22;
         var padB = 34;
         var minStepW = 58;
-        var W = Math.max(338, padL + padR + Math.max(1, weights.length - 1) * minStepW);
-        var H = 190;
+        var W = Math.max(336, padL + padR + Math.max(1, chartWeights.length - 1) * minStepW);
+        var H = 205;
         var plotW = W - padL - padR;
         var plotH = H - padT - padB;
 
-        var vals = weights.map(function (w) { return w.grams; });
+        var vals = chartWeights.map(function (w) { return w.grams; });
+        curvePoints.forEach(function (cp) {
+          vals.push(cp[0], cp[4]);
+        });
         var minV = Math.min.apply(null, vals);
         var maxV = Math.max.apply(null, vals);
-        if (minV === maxV) {
-          minV -= 50;
-          maxV += 50;
-        } else {
-          var margin = Math.max(20, Math.round((maxV - minV) * 0.25));
-          minV = Math.max(0, minV - margin);
-          maxV += margin;
-        }
+        var margin = Math.max(80, Math.round((maxV - minV) * 0.1));
+        minV = Math.max(0, Math.floor((minV - margin) / 100) * 100);
+        maxV = Math.ceil((maxV + margin) / 100) * 100;
 
         var xFor = function (i) {
-          if (weights.length === 1) return padL + plotW / 2;
-          return padL + (i / (weights.length - 1)) * plotW;
+          if (chartWeights.length === 1) return padL + plotW / 2;
+          return padL + (i / (chartWeights.length - 1)) * plotW;
         };
         var yFor = function (v) {
           return padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
@@ -2830,15 +2965,36 @@
 
         var yAxisSvg = '';
         var gridSvg = '';
-        for (var g = 0; g <= 2; g++) {
-          var gv = Math.round(minV + ((maxV - minV) / 2) * g);
+        for (var g = 0; g <= 3; g++) {
+          var gv = Math.round(minV + ((maxV - minV) / 3) * g);
           var gy = yFor(gv);
           gridSvg += '<line x1="0" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
           yAxisSvg += '<text x="' + (yAxisW - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
         }
 
-        var pts = weights.map(function (w, i) { return xFor(i).toFixed(1) + ',' + yFor(w.grams).toFixed(1); }).join(' ');
-        var dotsSvg = weights.map(function (w, i) {
+        // GGD/TNO SD-lijnen (-2, -1, 0, +1, +2)
+        var sdStyles = [
+          { color: '#fb7185', dash: '3,3', width: '1.1', opacity: '0.55' },
+          { color: '#fbbf24', dash: '4,3', width: '1.2', opacity: '0.55' },
+          { color: '#34d399', dash: 'none', width: '1.5', opacity: '0.7' },
+          { color: '#fbbf24', dash: '4,3', width: '1.2', opacity: '0.55' },
+          { color: '#fb7185', dash: '3,3', width: '1.1', opacity: '0.55' }
+        ];
+        var sdLinesSvg = '';
+        if (chartWeights.length > 1) {
+          for (var sIdx = 0; sIdx < 5; sIdx++) {
+            var st = sdStyles[sIdx];
+            var sdPts = curvePoints.map(function (cp, i) {
+              return xFor(i).toFixed(1) + ',' + yFor(cp[sIdx]).toFixed(1);
+            }).join(' ');
+            sdLinesSvg += '<polyline fill="none" stroke="' + st.color + '" stroke-width="' + st.width + '" stroke-opacity="' + st.opacity + '"' +
+              (st.dash !== 'none' ? ' stroke-dasharray="' + st.dash + '"' : '') +
+              ' points="' + sdPts + '" />';
+          }
+        }
+
+        var pts = chartWeights.map(function (w, i) { return xFor(i).toFixed(1) + ',' + yFor(w.grams).toFixed(1); }).join(' ');
+        var dotsSvg = chartWeights.map(function (w, i) {
           var cx = xFor(i).toFixed(1);
           var cy = yFor(w.grams).toFixed(1);
           return '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="var(--teal)" stroke="var(--bg-card)" stroke-width="2" />' +
@@ -2854,9 +3010,10 @@
               '</svg>' +
             '</div>' +
             '<div class="chart-scroll">' +
-              '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 338 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Gewichtsontwikkeling in grammen">' +
+              '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 336 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Gewichtsontwikkeling in grammen met GGD groeicurve">' +
                 gridSvg +
-                (weights.length > 1 ? '<polyline fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '" />' : '') +
+                sdLinesSvg +
+                (chartWeights.length > 1 ? '<polyline fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '" />' : '') +
                 dotsSvg +
               '</svg>' +
             '</div>' +
@@ -2895,6 +3052,14 @@
       function renderFeedChart() {
         var wrap = document.getElementById('feedChartWrap');
         var hint = document.getElementById('feedSwipeHint');
+
+        if (state.isLoadingData) {
+          document.getElementById('chartGoalLabel').textContent = '—';
+          wrap.innerHTML = '<div class="empty-box"><strong>Gegevens laden...</strong>Verbinden met de database...</div>';
+          if (hint) hint.classList.add('hidden');
+          return;
+        }
+
         var currentGoal = getDailyGoalMl(getTodayStr());
         document.getElementById('chartGoalLabel').textContent = currentGoal;
 
@@ -2986,7 +3151,7 @@
               '</svg>' +
             '</div>' +
             '<div class="chart-scroll">' +
-              '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 342 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Voedingen per dag in milliliter">' +
+              '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 342 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Voedingen per dag in ml water">' +
                 gridSvg +
                 barsSvg +
                 goalLine +
@@ -3001,6 +3166,12 @@
         var wrap = document.getElementById('particularitiesChartWrap');
         var hint = document.getElementById('partSwipeHint');
         if (!wrap) return;
+
+        if (state.isLoadingData) {
+          wrap.innerHTML = '<div class="empty-box"><strong>Gegevens laden...</strong>Verbinden met de database...</div>';
+          if (hint) hint.classList.add('hidden');
+          return;
+        }
 
         var countsByDate = {};
         state.feedings.forEach(function (f) {
@@ -3149,8 +3320,8 @@
         document.getElementById('onlyParticularityCheckbox').value = isOnly ? '1' : '0';
         document.getElementById('feedMlInput').value = roundedAvg;
         document.getElementById('avgHintText').textContent = actualCount > 0
-          ? 'Gemiddelde van alle voedingen afgerond op 5 ml: ' + roundedAvg + ' ml (pas aan of gebruik -5 / +5)'
-          : 'Standaardwaarde: 70 ml (pas aan of gebruik -5 / +5)';
+          ? 'Gemiddelde van alle voedingen afgerond op 5 ml: ' + roundedAvg + ' ml water (pas aan of gebruik -5 / +5)'
+          : 'Standaardwaarde: 70 ml water (pas aan of gebruik -5 / +5)';
         document.getElementById('feedNoteInput').value = '';
         formTags = { vitamins: false, poop: false, spit: false };
         setFormError('');
@@ -3168,7 +3339,7 @@
         document.getElementById('feedTimeInput').value = item.time;
         document.getElementById('onlyParticularityCheckbox').value = isOnly ? '1' : '0';
         document.getElementById('feedMlInput').value = isOnly ? roundedAvg : item.ml;
-        document.getElementById('avgHintText').textContent = 'Gemiddelde afgerond op 5 ml: ' + roundedAvg + ' ml';
+        document.getElementById('avgHintText').textContent = 'Gemiddelde afgerond op 5 ml: ' + roundedAvg + ' ml water';
         document.getElementById('feedNoteInput').value = item.note || '';
         formTags = {
           vitamins: Boolean(item.tags && item.tags.vitamins),
@@ -3311,9 +3482,6 @@
         document.getElementById('addParticularityBtn').addEventListener('click', function () {
           openNewFeedModal(true);
         });
-        document.getElementById('addFeedAllBtn').addEventListener('click', function () {
-          openNewFeedModal(false);
-        });
         document.getElementById('closeFeedModalBtn').addEventListener('click', closeFeedModal);
         document.getElementById('cancelFeedBtn').addEventListener('click', closeFeedModal);
 
@@ -3332,18 +3500,18 @@
 
         document.getElementById('tagVitaminsBtn').addEventListener('click', function () {
           formTags.vitamins = !formTags.vitamins;
-          setFormError('');
           renderTagBtns();
+          setFormError('');
         });
         document.getElementById('tagPoopBtn').addEventListener('click', function () {
           formTags.poop = !formTags.poop;
-          setFormError('');
           renderTagBtns();
+          setFormError('');
         });
         document.getElementById('tagSpitBtn').addEventListener('click', function () {
           formTags.spit = !formTags.spit;
-          setFormError('');
           renderTagBtns();
+          setFormError('');
         });
 
         document.getElementById('feedForm').addEventListener('submit', function (e) {
@@ -3354,9 +3522,8 @@
           var isOnly = document.getElementById('onlyParticularityCheckbox').value === '1';
           var note = document.getElementById('feedNoteInput').value.trim();
 
-          var hasAnyTag = Boolean(formTags.vitamins || formTags.poop || formTags.spit);
-          if (isOnly && !hasAnyTag) {
-            setFormError('Vink ten minste één bijzonderheid aan (💧, 💩 of 🤮).');
+          if (isOnly && !formTags.vitamins && !formTags.poop && !formTags.spit) {
+            setFormError('Kies minimaal één bijzonderheid (Vitamines, Poepluier of Gespuugd).');
             return;
           }
 
@@ -3390,7 +3557,7 @@
             setFormError(
               isOnly
                 ? 'Er bestaat al een losse bijzonderheid op ' + formatDutchDate(date) + ' om ' + time + '.'
-                : 'Er bestaat al een voeding van ' + ml + ' ml op ' + formatDutchDate(date) + ' om ' + time + '.'
+                : 'Er bestaat al een voeding van ' + ml + ' ml water op ' + formatDutchDate(date) + ' om ' + time + '.'
             );
             return;
           }
@@ -3403,7 +3570,7 @@
             showToast(isOnly ? 'Bijzonderheid bijgewerkt' : 'Voeding bijgewerkt');
           } else {
             state.feedings.push(entry);
-            showToast(isOnly ? 'Bijzonderheid opgeslagen' : 'Voeding opgeslagen (' + ml + ' ml)');
+            showToast(isOnly ? 'Bijzonderheid opgeslagen' : 'Voeding opgeslagen (' + ml + ' ml water)');
           }
 
           cloudCall('saveFeeding', entry);
@@ -3519,11 +3686,13 @@
         // Waarschuwing als het Firebase-module-script na 10 seconden nog niet is opgestart
         setTimeout(function () {
           if (!window.__firebaseModuleBooted) {
+            state.isLoadingData = false;
             setSyncStatus(
               'error',
               'Module laadt niet',
               'Firebase-script is niet gestart. Controleer je internetverbinding of browsercache.'
             );
+            renderAll();
           }
         }, 10000);
       }
@@ -3531,6 +3700,10 @@
       // Koppelpunt voor de Firebase-synchronisatiemodule
       window.__flesjesApp = {
         setSyncStatus: setSyncStatus,
+        setLoadingData: function (loading) {
+          state.isLoadingData = Boolean(loading);
+          renderAll();
+        },
         getSeedData: buildSeedData,
         applyCloudSettings: function (data) {
           if (!data || typeof data !== 'object') return;
@@ -3754,6 +3927,7 @@
           cloudState.ready = false;
           if (bridge) {
             bridge.setSyncStatus('error', 'Config-fout', 'Kon Firebase-configuratie niet lezen.');
+            bridge.setLoadingData(false);
           }
           return;
         }
@@ -3770,12 +3944,14 @@
               'Lokaal (stel Firebase in)',
               'Geen geldige Firebase-configuratie gevonden.'
             );
+            bridge.setLoadingData(false);
           }
           return;
         }
 
         if (bridge) {
           bridge.setSyncStatus('connecting', 'Verbinden...', 'Verbinden via ' + activeConfigSource + '...');
+          bridge.setLoadingData(true);
         }
 
         if (!firebaseApp) {
@@ -3814,6 +3990,7 @@
           if (feedingsLoaded && weightsLoaded) {
             cloudState.ready = true;
             if (bridge) {
+              bridge.setLoadingData(false);
               bridge.setSyncStatus(
                 'live',
                 'Live verbonden',
@@ -3854,7 +4031,10 @@
           (err) => {
             console.error('Fout bij ophalen voedingen:', err);
             const code = (err && (err.code || err.message)) || 'onbekend';
-            if (bridge) bridge.setSyncStatus('error', 'Sync-fout', 'Voedingen-fout: ' + code);
+            if (bridge) {
+              bridge.setLoadingData(false);
+              bridge.setSyncStatus('error', 'Sync-fout', 'Voedingen-fout: ' + code);
+            }
           }
         ));
 
@@ -3878,7 +4058,10 @@
           (err) => {
             console.error('Fout bij ophalen gewichten:', err);
             const code = (err && (err.code || err.message)) || 'onbekend';
-            if (bridge) bridge.setSyncStatus('error', 'Sync-fout', 'Gewichten-fout: ' + code);
+            if (bridge) {
+              bridge.setLoadingData(false);
+              bridge.setSyncStatus('error', 'Sync-fout', 'Gewichten-fout: ' + code);
+            }
           }
         ));
       } catch (err) {
@@ -3886,6 +4069,7 @@
         cloudState.ready = false;
         const code = (err && (err.code || err.message)) || 'onbekende fout';
         if (bridge) {
+          bridge.setLoadingData(false);
           bridge.setSyncStatus('error', 'Verbinding mislukt', 'Foutmelding: ' + code + ' (bron: ' + activeConfigSource + ').');
         }
       } finally {
@@ -3903,3 +4087,4 @@
   </script>
 </body>
 </html>
+```
