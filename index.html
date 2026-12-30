@@ -360,6 +360,12 @@
       transform: scale(0.95);
     }
 
+    .date-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .date-center {
       display: flex;
       align-items: center;
@@ -579,10 +585,10 @@
       gap: 8px;
     }
 
-    /* Drie snelle actieknoppen */
+    /* Drie snelle actieknoppen -> nu 2x2 raster met Score doorgeven */
     .quick-actions {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
 
@@ -592,13 +598,13 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
-      min-height: 88px;
-      padding: 12px 6px;
+      min-height: 78px;
+      padding: 12px 8px;
       border-radius: 16px;
       border: 1px solid var(--border);
       background: var(--bg-card);
       color: var(--text-main);
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 800;
       line-height: 1.2;
       text-align: center;
@@ -652,14 +658,44 @@
       color: var(--teal);
     }
 
-    /* Sectiekop & Knoppen */
-    .section-row {
+    .action-btn.action-score {
+      background: rgba(99, 102, 241, 0.14);
+      border-color: rgba(99, 102, 241, 0.42);
+    }
+
+    .action-btn.action-score .action-btn-icon {
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      color: #818cf8;
+    }
+
+    /* 5-sterren beoordeling */
+    .star-rating {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       gap: 10px;
-      margin-top: 2px;
-      padding: 0 2px;
+      padding: 6px 0;
+    }
+
+    .star-btn {
+      background: transparent;
+      border: none;
+      padding: 4px;
+      cursor: pointer;
+      color: var(--border);
+      transition: transform 0.12s ease, color 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .star-btn:active {
+      transform: scale(0.9);
+    }
+
+    .star-btn.active {
+      color: var(--amber-solid);
     }
 
     .section-row h2 {
@@ -1345,7 +1381,14 @@
           <button type="button" id="themeBtn" class="icon-btn theme-btn" aria-label="Wissel donkere of lichte modus" title="Thema wisselen">
             <svg id="sunIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l-1.41 1.41"/>
+              <path d="M12 2v2"/>
+              <path d="M12 20v2"/>
+              <path d="M4.93 4.93l1.41 1.41"/>
+              <path d="M17.66 17.66l1.41 1.41"/>
+              <path d="M2 12h2"/>
+              <path d="M20 12h2"/>
+              <path d="M6.34 17.66l-1.41 1.41"/>
+              <path d="M19.07 4.93l-1.41 1.41"/>
             </svg>
             <svg id="moonIcon" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
@@ -1481,6 +1524,15 @@
             </span>
             <span>Gewicht aanpassen</span>
           </button>
+
+          <button type="button" id="openScoreModalBtn" class="action-btn action-score">
+            <span class="action-btn-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </span>
+            <span>Score doorgeven</span>
+          </button>
         </section>
 
         <!-- Sectie Voedingen -->
@@ -1564,6 +1616,20 @@
             <span class="legend-item"><span class="legend-dot" style="background:var(--poop);"></span> 💩 Poepluier</span>
             <span class="legend-item"><span class="legend-dot" style="background:var(--rose);"></span> 🤮 Gespuugd</span>
           </div>
+        </section>
+
+        <!-- Grafiek 4: Dagscore -->
+        <section class="card">
+          <h2 class="chart-title">Dagscore (1–5 sterren)</h2>
+          <p class="chart-sub">Hoe de dag werd ervaren</p>
+          <div id="scoreChartWrap" class="svg-wrap"></div>
+          <div id="scoreSwipeHint" class="swipe-hint hidden">← Swipe om eerdere scores te zien</div>
+          <details id="scoreHistoryDetails" style="margin-top:12px; border-top:1px solid var(--border-soft); padding-top:10px;">
+            <summary id="scoreHistorySummary" style="cursor:pointer; font-size:12.5px; font-weight:700; color:var(--teal); list-style:none;">
+              ▾ Toon alle scores
+            </summary>
+            <div class="weight-history-list" id="scoreHistoryList" style="border-top:none; padding-top:8px; margin-top:4px;"></div>
+          </details>
         </section>
       </div>
     </main>
@@ -1749,6 +1815,64 @@
     </div>
   </div>
 
+  <!-- =======================================================================
+       MODAL 5: DAGSCORE DOORGeven / POP-UP "HOE WAS HET GISTEREN?"
+       ======================================================================= -->
+  <div id="scoreModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="scoreModalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="scoreModalTitle">Score doorgeven</h3>
+        <button type="button" id="closeScoreModalBtn" class="icon-btn" aria-label="Sluiten">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="scoreForm" class="modal-body" novalidate>
+        <p id="scoreModalSubtitle" class="field-help" style="margin:0; font-size:13.5px; color:var(--text-muted);">
+          Geef een score van 1 tot 5 sterren voor deze dag (maximaal 1 score per dag).
+        </p>
+
+        <div class="field">
+          <label for="scoreDateInput">Datum</label>
+          <input type="date" id="scoreDateInput" class="input" required />
+          <div class="field-help">Alleen datums in het verleden (t/m gisteren).</div>
+        </div>
+
+        <div class="field">
+          <label>Score (1 t/m 5 sterren)</label>
+          <div id="starRatingWrap" class="star-rating" role="radiogroup" aria-label="Score in sterren">
+            <button type="button" class="star-btn" data-star="1" aria-label="1 ster">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </button>
+            <button type="button" class="star-btn" data-star="2" aria-label="2 sterren">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </button>
+            <button type="button" class="star-btn" data-star="3" aria-label="3 sterren">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </button>
+            <button type="button" class="star-btn" data-star="4" aria-label="4 sterren">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </button>
+            <button type="button" class="star-btn" data-star="5" aria-label="5 sterren">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </button>
+          </div>
+          <div id="scoreErrorMsg" class="form-error hidden" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <label for="scoreNoteInput">Notitie (optioneel)</label>
+          <input type="text" id="scoreNoteInput" class="input" maxlength="200" placeholder="Korte opmerking over hoe de dag ging..." />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelScoreBtn" class="btn-secondary">Later</button>
+          <button type="submit" class="btn-primary">Opslaan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TOAST MELDING -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -1823,16 +1947,17 @@
         selectedDate: getTodayStr(),
         weights: [],
         feedings: [],
+        scores: [],
         isLoadingData: true
       };
 
-      var syncDiag = {
-        detail: 'Firebase-module wordt geladen...'
-      };
+      var selectedScoreStars = 0;
+      var scorePromptDismissedForDate = '';
 
       var formTags = { vitamins: false, poop: false, spit: false };
       var confirmCallback = null;
       var toastTimer = null;
+      var syncDiag = { detail: '' };
 
       /* -------------------------------------------------------------------
          DATUM-, TIJD-, TEKST- EN REKENHULPFUNCTIES
@@ -1996,9 +2121,19 @@
         });
       }
 
+      function getSortedScores() {
+        return (state.scores || []).slice().sort(function (a, b) {
+          return a.date.localeCompare(b.date);
+        });
+      }
+
+      function getScoreForDate(dateStr) {
+        return (state.scores || []).find(function (s) { return s.date === dateStr; }) || null;
+      }
+
       function getLatestWeight() {
         if (state.weights.length === 0) {
-          return { date: getTodayStr(), grams: 3740 };
+          return { date: getTodayStr(), grams: BABY_PROFILE.birthWeightGrams };
         }
         var sorted = getSortedWeights();
         return sorted[sorted.length - 1];
@@ -2601,9 +2736,16 @@
       }
 
       function renderDateNav() {
+        var today = getTodayStr();
+        if (state.selectedDate > today) {
+          state.selectedDate = today;
+        }
         document.getElementById('selectedDateLabel').textContent = formatDutchDate(state.selectedDate);
-        document.getElementById('datePickerInput').value = state.selectedDate;
-        document.getElementById('jumpTodayBtn').classList.toggle('hidden', state.selectedDate === getTodayStr());
+        var picker = document.getElementById('datePickerInput');
+        picker.value = state.selectedDate;
+        picker.max = today;
+        document.getElementById('nextDayBtn').disabled = (state.selectedDate >= today);
+        document.getElementById('jumpTodayBtn').classList.toggle('hidden', state.selectedDate === today);
       }
 
       // Live timer zonder seconden (uren en minuten), alleen gebaseerd op echte voedingen
@@ -2898,6 +3040,7 @@
         renderWeightChart();
         renderFeedChart();
         renderParticularitiesChart();
+        renderScoreChart();
       }
 
       function renderWeightChart() {
@@ -3269,17 +3412,186 @@
         scrollChartToEnd(wrap.querySelector('.chart-scroll'), hint);
       }
 
+      function renderScoreChart() {
+        var wrap = document.getElementById('scoreChartWrap');
+        var hint = document.getElementById('scoreSwipeHint');
+        var list = document.getElementById('scoreHistoryList');
+        var summaryEl = document.getElementById('scoreHistorySummary');
+        if (!wrap) return;
+
+        if (state.isLoadingData) {
+          wrap.innerHTML = '<div class="empty-box"><strong>Gegevens laden...</strong>Verbinden met de database...</div>';
+          if (hint) hint.classList.add('hidden');
+          if (list) list.innerHTML = '';
+          if (summaryEl) summaryEl.textContent = '▾ Toon alle scores';
+          return;
+        }
+
+        var scores = getSortedScores();
+        if (summaryEl) {
+          summaryEl.textContent = '▾ Toon alle scores (' + scores.length + ')';
+        }
+
+        if (scores.length === 0) {
+          wrap.innerHTML = '<div class="empty-box"><strong>Nog geen scores</strong>Geef een score door via de knop Score doorgeven.</div>';
+          if (hint) hint.classList.add('hidden');
+          if (list) list.innerHTML = '';
+          return;
+        }
+
+        var yAxisW = 30;
+        var padL = 8;
+        var padR = 14;
+        var padT = 20;
+        var padB = 34;
+        var minSlotW = 48;
+        var W = Math.max(350, padL + padR + scores.length * minSlotW);
+        var H = 185;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+        var maxV = 5;
+
+        var yFor = function (v) {
+          return padT + plotH - (v / maxV) * plotH;
+        };
+
+        var yAxisSvg = '';
+        var gridSvg = '';
+        for (var gv = 0; gv <= 5; gv++) {
+          var gy = yFor(gv);
+          gridSvg += '<line x1="0" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
+          yAxisSvg += '<text x="' + (yAxisW - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
+        }
+
+        var slotW = plotW / scores.length;
+        var barW = Math.min(28, slotW * 0.6);
+        var barsSvg = scores.map(function (s, i) {
+          var cx = padL + slotW * i + slotW / 2;
+          var x = cx - barW / 2;
+          var y = yFor(s.score);
+          var h = Math.max(2, padT + plotH - y);
+          return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="var(--amber-solid)" opacity="0.92" />' +
+                 '<text x="' + cx.toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text-main)">' + s.score + '★</text>' +
+                 '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="9.5" fill="var(--text-soft)">' + escapeHtml(formatShortDate(s.date)) + '</text>';
+        }).join('');
+
+        wrap.innerHTML =
+          '<div class="chart-layout">' +
+            '<div class="chart-yaxis">' +
+              '<svg width="' + yAxisW + '" height="' + H + '" viewBox="0 0 ' + yAxisW + ' ' + H + '" aria-hidden="true">' +
+                yAxisSvg +
+              '</svg>' +
+            '</div>' +
+            '<div class="chart-scroll">' +
+              '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (W > 350 ? W + 'px' : '100%') + '; min-width:100%;" role="img" aria-label="Dagscores in sterren">' +
+                gridSvg +
+                barsSvg +
+              '</svg>' +
+            '</div>' +
+          '</div>';
+
+        scrollChartToEnd(wrap.querySelector('.chart-scroll'), hint);
+
+        if (list) {
+          list.innerHTML = '';
+          scores.slice().reverse().forEach(function (s) {
+            var row = document.createElement('div');
+            row.className = 'wh-item';
+            var starsText = '★'.repeat(s.score) + '☆'.repeat(Math.max(0, 5 - s.score));
+            row.innerHTML =
+              '<div style="display:flex; flex-direction:column; gap:2px; min-width:0;">' +
+                '<span class="wh-date">' + escapeHtml(formatDutchDate(s.date)) + ' (' + escapeHtml(s.date) + ')</span>' +
+                (s.note ? '<span style="font-size:11.5px; color:var(--text-muted); font-style:italic; word-break:break-word;">“' + escapeHtml(s.note) + '”</span>' : '') +
+              '</div>' +
+              '<div class="wh-right">' +
+                '<span class="wh-val" style="color:var(--amber); letter-spacing:1px;">' + starsText + '</span>' +
+                '<button type="button" class="btn-sm btn-del">Wis</button>' +
+              '</div>';
+            row.querySelector('.btn-del').addEventListener('click', function () {
+              openConfirm(
+                'Score verwijderen',
+                'Weet je zeker dat je de score van ' + s.score + ' sterren op ' + s.date + ' wilt verwijderen?',
+                'Verwijderen',
+                function () {
+                  if (!ensureCloudReadyForWrite()) return;
+                  state.scores = state.scores.filter(function (x) { return x.date !== s.date; });
+                  cloudCall('deleteScore', s.date);
+                  renderAll();
+                  showToast('Score verwijderd');
+                }
+              );
+            });
+            list.appendChild(row);
+          });
+        }
+      }
+
       /* -------------------------------------------------------------------
-         MODALS VOOR VOEDING, BIJZONDERHEDEN & GEWICHT
+         MODALS VOOR VOEDING, BIJZONDERHEDEN, GEWICHT & DAGSCORE
          ------------------------------------------------------------------- */
-      function setFormError(msg) {
-        var el = document.getElementById('formErrorMsg');
+      function renderStarButtons() {
+        var btns = document.querySelectorAll('#starRatingWrap .star-btn');
+        btns.forEach(function (btn) {
+          var val = Number(btn.getAttribute('data-star'));
+          btn.classList.toggle('active', val <= selectedScoreStars);
+          btn.setAttribute('aria-pressed', String(val === selectedScoreStars));
+        });
+      }
+
+      function setScoreError(msg) {
+        var el = document.getElementById('scoreErrorMsg');
+        if (!el) return;
         if (!msg) {
           el.textContent = '';
           el.classList.add('hidden');
         } else {
           el.textContent = msg;
           el.classList.remove('hidden');
+        }
+      }
+
+      function syncScoreFormForDate(dateStr) {
+        var existing = getScoreForDate(dateStr);
+        selectedScoreStars = existing ? existing.score : 0;
+        document.getElementById('scoreNoteInput').value = existing ? (existing.note || '') : '';
+        setScoreError('');
+        renderStarButtons();
+      }
+
+      function openScoreModal(isAutoPrompt) {
+        var yesterday = shiftDate(getTodayStr(), -1);
+        var dateInput = document.getElementById('scoreDateInput');
+        dateInput.max = yesterday;
+        dateInput.value = yesterday;
+        document.getElementById('scoreModalTitle').textContent = isAutoPrompt ? 'Hoe was het gisteren?' : 'Score doorgeven';
+        document.getElementById('scoreModalSubtitle').textContent = isAutoPrompt
+          ? 'Geef een score van 1 tot 5 sterren voor gisteren (' + formatShortDate(yesterday) + ').'
+          : 'Kies een datum (t/m gisteren) en geef een score van 1 tot 5 sterren.';
+        document.getElementById('cancelScoreBtn').textContent = isAutoPrompt ? 'Later' : 'Annuleren';
+        syncScoreFormForDate(yesterday);
+        document.getElementById('scoreModal').classList.remove('hidden');
+      }
+
+      function closeScoreModal(markDismissed) {
+        if (markDismissed) {
+          scorePromptDismissedForDate = shiftDate(getTodayStr(), -1);
+        }
+        document.getElementById('scoreModal').classList.add('hidden');
+      }
+
+      function checkDailyScorePrompt() {
+        if (state.isLoadingData) return;
+        var now = new Date();
+        if (now.getHours() < 8) return;
+        var yesterday = shiftDate(getTodayStr(), -1);
+        if (scorePromptDismissedForDate === yesterday) return;
+        if (getScoreForDate(yesterday)) return;
+        var anyModalOpen = ['feedModal', 'weightModal', 'settingsModal', 'confirmModal', 'scoreModal'].some(function (id) {
+          var el = document.getElementById(id);
+          return el && !el.classList.contains('hidden');
+        });
+        if (!anyModalOpen) {
+          openScoreModal(true);
         }
       }
 
@@ -3294,6 +3606,18 @@
           ? (isOnly ? 'Bijzonderheid bewerken' : 'Voeding bewerken')
           : (isOnly ? 'Bijzonderheid doorgeven' : 'Voeding toevoegen');
         setFormError('');
+      }
+
+      function setFormError(msg) {
+        var el = document.getElementById('formErrorMsg');
+        if (!el) return;
+        if (!msg) {
+          el.textContent = '';
+          el.classList.add('hidden');
+        } else {
+          el.textContent = msg;
+          el.classList.remove('hidden');
+        }
       }
 
       function renderTagBtns() {
@@ -3425,14 +3749,18 @@
           renderTodayList();
         });
         document.getElementById('nextDayBtn').addEventListener('click', function () {
-          state.selectedDate = shiftDate(state.selectedDate, 1);
+          var today = getTodayStr();
+          var next = shiftDate(state.selectedDate, 1);
+          if (next > today) return;
+          state.selectedDate = next;
           renderDateNav();
           renderSummaryAndWeight();
           renderTodayList();
         });
         document.getElementById('datePickerInput').addEventListener('change', function (e) {
           if (e.target.value) {
-            state.selectedDate = e.target.value;
+            var today = getTodayStr();
+            state.selectedDate = e.target.value > today ? today : e.target.value;
             renderDateNav();
             renderSummaryAndWeight();
             renderTodayList();
@@ -3449,29 +3777,86 @@
         document.getElementById('openWeightModalBtn').addEventListener('click', openWeightModal);
         document.getElementById('closeWeightModalBtn').addEventListener('click', closeWeightModal);
         document.getElementById('cancelWeightBtn').addEventListener('click', closeWeightModal);
-
         document.getElementById('weightForm').addEventListener('submit', function (e) {
           e.preventDefault();
           var grams = Math.round(Number(document.getElementById('weightGramsInput').value) || 0);
           var date = normalizeDateStr(document.getElementById('weightDateInput').value) || getTodayStr();
           if (grams < 500 || grams > 20000) {
-            showToast('Vul een gewicht in tussen 500 en 20.000 gram');
+            showToast('Vul een geldig gewicht in tussen 500 en 20000 gram');
             return;
           }
           if (!ensureCloudReadyForWrite()) return;
 
+          var entry = { date: date, grams: grams };
           var existingIdx = state.weights.findIndex(function (w) { return w.date === date; });
           if (existingIdx !== -1) {
-            state.weights[existingIdx].grams = grams;
+            state.weights[existingIdx] = entry;
           } else {
-            state.weights.push({ date: date, grams: grams });
+            state.weights.push(entry);
           }
 
-          cloudCall('saveWeight', { date: date, grams: grams });
+          cloudCall('saveWeight', entry);
           closeWeightModal();
-          renderSummaryAndWeight();
-          renderCharts();
+          renderAll();
           showToast('Gewicht opgeslagen — dagdoel herberekend');
+        });
+
+        // Score doorgeven modal
+        document.getElementById('openScoreModalBtn').addEventListener('click', function () {
+          openScoreModal(false);
+        });
+        document.getElementById('closeScoreModalBtn').addEventListener('click', function () {
+          closeScoreModal(true);
+        });
+        document.getElementById('cancelScoreBtn').addEventListener('click', function () {
+          closeScoreModal(true);
+        });
+        document.getElementById('scoreDateInput').addEventListener('change', function (e) {
+          var yesterday = shiftDate(getTodayStr(), -1);
+          var chosen = e.target.value;
+          if (chosen && chosen > yesterday) {
+            e.target.value = yesterday;
+            chosen = yesterday;
+            showToast('Je kunt alleen een score voor het verleden invullen');
+          }
+          if (chosen) {
+            syncScoreFormForDate(chosen);
+          }
+        });
+        document.querySelectorAll('#starRatingWrap .star-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            selectedScoreStars = Number(btn.getAttribute('data-star')) || 0;
+            setScoreError('');
+            renderStarButtons();
+          });
+        });
+        document.getElementById('scoreForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var yesterday = shiftDate(getTodayStr(), -1);
+          var date = normalizeDateStr(document.getElementById('scoreDateInput').value) || yesterday;
+          if (date > yesterday) {
+            setScoreError('Je kunt alleen een score invullen voor gisteren of eerder.');
+            return;
+          }
+          if (selectedScoreStars < 1 || selectedScoreStars > 5) {
+            setScoreError('Kies eerst een aantal sterren (1 t/m 5).');
+            return;
+          }
+          if (!ensureCloudReadyForWrite()) return;
+
+          var note = document.getElementById('scoreNoteInput').value.trim();
+          var entry = { date: date, score: selectedScoreStars, note: note };
+          var idx = state.scores.findIndex(function (s) { return s.date === date; });
+          if (idx !== -1) {
+            state.scores[idx] = entry;
+          } else {
+            state.scores.push(entry);
+          }
+
+          cloudCall('saveScore', entry);
+          closeScoreModal(false);
+          renderAll();
+          showToast('Score opgeslagen voor ' + formatShortDate(date));
         });
 
         // Voeding & bijzonderheid modal
@@ -3655,11 +4040,15 @@
         });
 
         // Sluit modals bij tikken op de donkere achtergrond
-        ['feedModal', 'weightModal', 'settingsModal'].forEach(function (modalId) {
+        ['feedModal', 'weightModal', 'settingsModal', 'scoreModal'].forEach(function (modalId) {
           var overlay = document.getElementById(modalId);
           overlay.addEventListener('click', function (e) {
             if (e.target === overlay) {
-              overlay.classList.add('hidden');
+              if (modalId === 'scoreModal') {
+                closeScoreModal(true);
+              } else {
+                overlay.classList.add('hidden');
+              }
             }
           });
         });
@@ -3673,13 +4062,15 @@
             closeFeedModal();
             closeWeightModal();
             closeSettingsModal();
+            closeScoreModal(true);
           }
         });
 
-        // Live voedingstimer en vitamine-waarschuwing elke 30 seconden verversen
+        // Live voedingstimer, vitamine-waarschuwing en dagelijkse score pop-up elke 30 seconden checken
         setInterval(function () {
           renderTimer();
           renderSummaryAndWeight();
+          checkDailyScorePrompt();
         }, 30000);
 
         // Waarschuwing als het Firebase-module-script na 10 seconden nog niet is opgestart
@@ -3737,6 +4128,19 @@
               }).filter(function (w) { return w.date && w.grams > 0; })
             : [];
           renderAll();
+        },
+        applyCloudScores: function (items) {
+          state.scores = Array.isArray(items)
+            ? items.map(function (s) {
+                return {
+                  date: normalizeDateStr(s.date) || String(s.date || ''),
+                  score: Math.max(1, Math.min(5, Math.round(Number(s.score) || 0))),
+                  note: s.note ? String(s.note) : ''
+                };
+              }).filter(function (s) { return s.date && s.score >= 1; })
+            : [];
+          renderAll();
+          checkDailyScorePrompt();
         }
       };
 
@@ -3782,6 +4186,7 @@
     let settingsRef = null;
     let feedingsCol = null;
     let weightsCol = null;
+    let scoresCol = null;
     let unsubscribers = [];
     let isInitializing = false;
     let activeConfigSource = 'onbekend';
@@ -3876,6 +4281,21 @@
     cloudState.deleteWeight = async (dateStr) => {
       guardAuth();
       await deleteDoc(doc(weightsCol, sanitizeDocId(dateStr)));
+    };
+
+    cloudState.saveScore = async (entry) => {
+      guardAuth();
+      const dateId = sanitizeDocId(entry.date);
+      await setDoc(doc(scoresCol, dateId), {
+        date: String(entry.date),
+        score: Math.max(1, Math.min(5, Math.round(Number(entry.score) || 1))),
+        note: String(entry.note || '')
+      });
+    };
+
+    cloudState.deleteScore = async (dateStr) => {
+      guardAuth();
+      await deleteDoc(doc(scoresCol, sanitizeDocId(dateStr)));
     };
 
     cloudState.saveSettings = async (settings) => {
@@ -3979,14 +4399,16 @@
         settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main');
         feedingsCol = collection(db, 'artifacts', appId, 'public', 'data', 'feedings');
         weightsCol = collection(db, 'artifacts', appId, 'public', 'data', 'weights');
+        scoresCol = collection(db, 'artifacts', appId, 'public', 'data', 'scores');
 
         await seedFirestoreIfEmpty();
 
         cleanupListeners();
         let feedingsLoaded = false;
         let weightsLoaded = false;
+        let scoresLoaded = false;
         const markReadyIfSynced = () => {
-          if (feedingsLoaded && weightsLoaded) {
+          if (feedingsLoaded && weightsLoaded && scoresLoaded) {
             cloudState.ready = true;
             if (bridge) {
               bridge.setLoadingData(false);
@@ -4061,6 +4483,31 @@
               bridge.setLoadingData(false);
               bridge.setSyncStatus('error', 'Sync-fout', 'Gewichten-fout: ' + code);
             }
+          }
+        ));
+
+        unsubscribers.push(onSnapshot(
+          scoresCol,
+          (snap) => {
+            const items = [];
+            snap.forEach((docSnap) => {
+              const d = docSnap.data() || {};
+              items.push({
+                date: d.date || docSnap.id,
+                score: Math.max(1, Math.min(5, Math.round(Number(d.score) || 0))),
+                note: d.note ? String(d.note) : ''
+              });
+            });
+            scoresLoaded = true;
+            if (bridge) {
+              bridge.applyCloudScores(items);
+            }
+            markReadyIfSynced();
+          },
+          (err) => {
+            console.error('Fout bij ophalen scores:', err);
+            scoresLoaded = true;
+            markReadyIfSynced();
           }
         ));
       } catch (err) {
