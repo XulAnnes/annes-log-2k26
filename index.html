@@ -1835,7 +1835,7 @@
         <div class="field">
           <label for="scoreDateInput">Datum</label>
           <input type="date" id="scoreDateInput" class="input" required />
-          <div class="field-help">Alleen datums in het verleden (t/m gisteren).</div>
+          <div id="scoreDateHelp" class="field-help">Alleen datums t/m vandaag.</div>
         </div>
 
         <div class="field">
@@ -3559,16 +3559,33 @@
       }
 
       function openScoreModal(isAutoPrompt) {
-        var yesterday = shiftDate(getTodayStr(), -1);
+        var today = getTodayStr();
+        var yesterday = shiftDate(today, -1);
+        var defaultDate = isAutoPrompt ? yesterday : today;
         var dateInput = document.getElementById('scoreDateInput');
-        dateInput.max = yesterday;
-        dateInput.value = yesterday;
-        document.getElementById('scoreModalTitle').textContent = isAutoPrompt ? 'Hoe was het gisteren?' : 'Score doorgeven';
-        document.getElementById('scoreModalSubtitle').textContent = isAutoPrompt
-          ? 'Geef een score van 1 tot 5 sterren voor gisteren (' + formatShortDate(yesterday) + ').'
-          : 'Kies een datum (t/m gisteren) en geef een score van 1 tot 5 sterren.';
-        document.getElementById('cancelScoreBtn').textContent = isAutoPrompt ? 'Later' : 'Annuleren';
-        syncScoreFormForDate(yesterday);
+        var helpEl = document.getElementById('scoreDateHelp');
+        dateInput.max = isAutoPrompt ? yesterday : today;
+        dateInput.value = defaultDate;
+
+        if (isAutoPrompt) {
+          document.getElementById('scoreModalTitle').textContent = 'Hoe was het gisteren?';
+          document.getElementById('scoreModalSubtitle').textContent =
+            'Geef een score van 1 tot 5 sterren voor gisteren (' + formatShortDate(yesterday) + ').';
+          if (helpEl) {
+            helpEl.textContent = 'Deze herinnering gaat over gisteren (' + formatShortDate(yesterday) + ').';
+          }
+          document.getElementById('cancelScoreBtn').textContent = 'Later';
+        } else {
+          document.getElementById('scoreModalTitle').textContent = 'Score doorgeven';
+          document.getElementById('scoreModalSubtitle').textContent =
+            'Standaard ingesteld op vandaag (' + formatShortDate(today) + '). Kies eventueel een eerdere datum.';
+          if (helpEl) {
+            helpEl.textContent = 'Alleen datums t/m vandaag (' + formatShortDate(today) + ').';
+          }
+          document.getElementById('cancelScoreBtn').textContent = 'Annuleren';
+        }
+
+        syncScoreFormForDate(defaultDate);
         document.getElementById('scoreModal').classList.remove('hidden');
       }
 
@@ -3812,12 +3829,12 @@
           closeScoreModal(true);
         });
         document.getElementById('scoreDateInput').addEventListener('change', function (e) {
-          var yesterday = shiftDate(getTodayStr(), -1);
+          var today = getTodayStr();
           var chosen = e.target.value;
-          if (chosen && chosen > yesterday) {
-            e.target.value = yesterday;
-            chosen = yesterday;
-            showToast('Je kunt alleen een score voor het verleden invullen');
+          if (chosen && chosen > today) {
+            e.target.value = today;
+            chosen = today;
+            showToast('Je kunt alleen een score voor vandaag of eerder invullen');
           }
           if (chosen) {
             syncScoreFormForDate(chosen);
@@ -3832,10 +3849,10 @@
         });
         document.getElementById('scoreForm').addEventListener('submit', function (e) {
           e.preventDefault();
-          var yesterday = shiftDate(getTodayStr(), -1);
-          var date = normalizeDateStr(document.getElementById('scoreDateInput').value) || yesterday;
-          if (date > yesterday) {
-            setScoreError('Je kunt alleen een score invullen voor gisteren of eerder.');
+          var today = getTodayStr();
+          var date = normalizeDateStr(document.getElementById('scoreDateInput').value) || today;
+          if (date > today) {
+            setScoreError('Je kunt alleen een score invullen voor vandaag of eerder.');
             return;
           }
           if (selectedScoreStars < 1 || selectedScoreStars > 5) {
