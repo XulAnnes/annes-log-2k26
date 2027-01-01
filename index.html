@@ -1786,10 +1786,11 @@
         <!-- CSV export & aanvullen zonder dubbele regels -->
         <div class="io-zone">
           <p class="io-title">Backup &amp; aanvullen (CSV)</p>
-          <p class="io-desc">Exporteer de volledige invoerhistorie naar CSV of vul de huidige data aan met een CSV-bestand. Dubbele regels (zelfde datum, tijd en voeding, of bestaande weegdatum) worden automatisch overgeslagen.</p>
+          <p class="io-desc">Exporteer de volledige invoerhistorie (inclusief dagscores) naar CSV of vul de huidige data aan met een CSV-bestand. Dubbele regels worden automatisch overgeslagen.</p>
           <div class="io-controls">
             <button type="button" id="exportCsvBtn" class="btn-export">Exporteer historie naar CSV</button>
             <button type="button" id="importCsvBtn" class="btn-import">CSV aanvullen (uploaden)</button>
+            <button type="button" id="exportAiBtn" class="btn-export" style="background:rgba(99,102,241,0.14); border-color:rgba(99,102,241,0.42); color:#818cf8;">Exporteer voor AI-analyse (.txt)</button>
             <input type="file" id="csvFileInput" accept=".csv,text/csv" class="hidden" />
           </div>
         </div>
@@ -2433,6 +2434,7 @@
           'poepluier',
           'gespuugd',
           'gewicht_gram',
+          'dagscore',
           'notitie'
         ];
         var lines = [headers.map(escapeCsvCell).join(',')];
@@ -2448,6 +2450,7 @@
             '',
             '',
             Math.round(Number(w.grams) || 0),
+            '',
             ''
           ].map(escapeCsvCell).join(','));
         });
@@ -2470,7 +2473,24 @@
             tags.poop ? 1 : 0,
             tags.spit ? 1 : 0,
             '',
+            '',
             f.note || ''
+          ].map(escapeCsvCell).join(','));
+        });
+
+        getSortedScores().forEach(function (s) {
+          lines.push([
+            'dagscore',
+            s.date,
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            Math.max(1, Math.min(5, Math.round(Number(s.score) || 0))),
+            s.note || ''
           ].map(escapeCsvCell).join(','));
         });
 
@@ -2492,7 +2512,85 @@
           showToast('CSV-bestand gedownload');
         } catch (err) {
           console.error('CSV-export fout:', err);
-          showToast('Export mislukt op dit toestel');
+          showToast('CSV-export mislukt op dit toestel');
+        }
+      }
+
+      function buildAiAnalysisExport() {
+        var out = [];
+        out.push('=== PROMPT VOOR AI-ANALYSE ===');
+        out.push('Analyseer de onderstaande voedings-, groei-, bijzonderheden- en dagscoregegevens van een baby (jongen, geboren op 3 december 2026, geboortegewicht 3732 gram).');
+        out.push('Geef een helder, gestructureerd overzicht in het Nederlands met:');
+        out.push('1. Positieve ontwikkelingen & sterke patronen (bijv. groei, regelmaat, dagen met hoge dagscores).');
+        out.push('2. Negatieve bijzonderheden & aandachtspunten (bijv. dagen ruim onder het dagdoel, veel spugen, ontbrekende vitamines of lage dagscores).');
+        out.push('3. Opvallende verbanden tussen hoeveelheid voeding, tijdstippen, bijzonderheden (poepluier/spugen/vitamines) en de dagscore.');
+        out.push('4. Praktische, korte observaties of vragen die eventueel handig zijn om bij het consultatiebureau te bespreken.');
+        out.push('');
+        out.push('=== PROFIEL ===');
+        out.push('Geslacht: Jongen');
+        out.push('Geboortedatum: ' + BABY_PROFILE.birthDate);
+        out.push('Geboortegewicht: ' + BABY_PROFILE.birthWeightGrams + ' gram');
+        out.push('Exportdatum: ' + getTodayStr());
+        out.push('');
+        out.push('=== GEWICHTSMETINGEN ===');
+        getSortedWeights().forEach(function (w) {
+          out.push('- ' + w.date + ': ' + w.grams + ' gram');
+        });
+        out.push('');
+        out.push('=== DAGSCORES (1-5 STERREN) ===');
+        var scores = getSortedScores();
+        if (scores.length === 0) {
+          out.push('- Nog geen dagscores geregistreerd.');
+        } else {
+          scores.forEach(function (s) {
+            out.push('- ' + s.date + ': ' + s.score + '/5 sterren' + (s.note ? ' | Notitie: ' + s.note : ''));
+          });
+        }
+        out.push('');
+        out.push('=== DAGOVERZICHT (VOEDINGEN & BIJZONDERHEDEN) ===');
+        var byDate = {};
+        state.feedings.forEach(function (f) {
+          if (!byDate[f.date]) byDate[f.date] = [];
+          byDate[f.date].push(f);
+        });
+        Object.keys(byDate).sort().forEach(function (d) {
+          var items = byDate[d].sort(function (a, b) { return (a.time || '').localeCompare(b.time || ''); });
+          var totalMl = items.reduce(function (sum, x) { return sum + (isActualFeeding(x) ? (Number(x.ml) || 0) : 0); }, 0);
+          var goal = getDailyGoalMl(d);
+          var scoreObj = getScoreForDate(d);
+          var vitCount = items.filter(function (x) { return x.tags && x.tags.vitamins; }).length;
+          var poopCount = items.filter(function (x) { return x.tags && x.tags.poop; }).length;
+          var spitCount = items.filter(function (x) { return x.tags && x.tags.spit; }).length;
+          out.push('');
+          out.push('Datum: ' + d + ' | Totaal: ' + totalMl + ' / ' + goal + ' ml water | Vitamines: ' + vitCount + ' | Poepluiers: ' + poopCount + ' | Gespuugd: ' + spitCount + (scoreObj ? ' | Dagscore: ' + scoreObj.score + '/5' : ''));
+          items.forEach(function (f) {
+            var tags = [];
+            if (f.tags && f.tags.vitamins) tags.push('vitamines');
+            if (f.tags && f.tags.poop) tags.push('poepluier');
+            if (f.tags && f.tags.spit) tags.push('gespuugd');
+            var amountDesc = f.onlyParticularity ? 'alleen bijzonderheid' : (f.ml + ' ml water');
+            out.push('  - ' + f.time + ': ' + amountDesc + (tags.length ? ' [' + tags.join(', ') + ']' : '') + (f.note ? ' ("' + f.note + '")' : ''));
+          });
+        });
+        return out.join('\r\n');
+      }
+
+      function handleExportAiTxt() {
+        try {
+          var txt = buildAiAnalysisExport();
+          var blob = new Blob(['\uFEFF' + txt], { type: 'text/plain;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = 'flesjes-tracker-ai-analyse-' + getTodayStr() + '.txt';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          showToast('AI-analyse export gedownload');
+        } catch (err) {
+          console.error('AI-export fout:', err);
+          showToast('AI-export mislukt op dit toestel');
         }
       }
 
@@ -3465,11 +3563,12 @@
 
         var slotW = plotW / scores.length;
         var barW = Math.min(28, slotW * 0.6);
+        var baselineY = yFor(0);
         var barsSvg = scores.map(function (s, i) {
           var cx = padL + slotW * i + slotW / 2;
           var x = cx - barW / 2;
           var y = yFor(s.score);
-          var h = Math.max(2, padT + plotH - y);
+          var h = Math.max(0, baselineY - y);
           return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="var(--amber-solid)" opacity="0.92" />' +
                  '<text x="' + cx.toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text-main)">' + s.score + '★</text>' +
                  '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="9.5" fill="var(--text-soft)">' + escapeHtml(formatShortDate(s.date)) + '</text>';
@@ -3994,6 +4093,7 @@
 
         // CSV export & aanvullen
         document.getElementById('exportCsvBtn').addEventListener('click', handleExportCsv);
+        document.getElementById('exportAiBtn').addEventListener('click', handleExportAiTxt);
 
         document.getElementById('importCsvBtn').addEventListener('click', function () {
           var fileInput = document.getElementById('csvFileInput');
