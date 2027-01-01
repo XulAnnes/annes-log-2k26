@@ -1078,6 +1078,51 @@
       font-weight: 800;
     }
 
+    /* AI Analyse kaart */
+    .ai-card {
+      border-color: var(--teal-border);
+      background: linear-gradient(180deg, var(--teal-bg) 0%, var(--bg-card) 100%);
+    }
+
+    .ai-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal);
+      white-space: nowrap;
+    }
+
+    .ai-meta {
+      font-size: 11.5px;
+      color: var(--text-soft);
+      margin-bottom: 10px;
+    }
+
+    .ai-content {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .ai-content strong {
+      color: var(--teal);
+    }
+
     /* =====================================================================
        5. MODALS & TOAST
        ===================================================================== */
@@ -1488,7 +1533,7 @@
           </div>
         </section>
 
-        <!-- Drie snelle actieknoppen -->
+        <!-- Drie snelle actieknoppen -> nu 2x2 raster met Score doorgeven -->
         <section class="quick-actions" aria-label="Snelle acties">
           <button type="button" id="addFeedBtn" class="action-btn action-feed">
             <span class="action-btn-icon" aria-hidden="true">
@@ -1630,6 +1675,18 @@
             </summary>
             <div class="weight-history-list" id="scoreHistoryList" style="border-top:none; padding-top:8px; margin-top:4px;"></div>
           </details>
+        </section>
+
+        <!-- AI Analyse (live uit Firebase) -->
+        <section class="card ai-card" id="aiAnalysisCard">
+          <div class="ai-head">
+            <h2 class="chart-title" style="margin:0;">AI-analyse</h2>
+            <span class="ai-badge">✨ Dagelijkse update</span>
+          </div>
+          <div id="aiAnalysisMeta" class="ai-meta">Wachten op analyse uit Firebase...</div>
+          <div id="aiAnalysisText" class="ai-content">
+            <span style="color:var(--text-soft);">Nog geen dagelijkse AI-analyse gevonden. Zodra het Google Apps Script gedraaid heeft, verschijnt de samenvatting hier automatisch.</span>
+          </div>
         </section>
       </div>
     </main>
@@ -1816,7 +1873,7 @@
   </div>
 
   <!-- =======================================================================
-       MODAL 5: DAGSCORE DOORGeven / POP-UP "HOE WAS HET GISTEREN?"
+       MODAL 5: DAGSCORE DOORGEVEN / POP-UP "HOE WAS HET GISTEREN?"
        ======================================================================= -->
   <div id="scoreModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="scoreModalTitle">
     <div class="modal-panel">
@@ -1948,6 +2005,7 @@
         weights: [],
         feedings: [],
         scores: [],
+        aiAnalysis: null,
         isLoadingData: true
       };
 
@@ -2723,6 +2781,7 @@
         renderTodayList();
         renderAllDaysList();
         renderCharts();
+        renderAiAnalysis();
       }
 
       function renderTabs() {
@@ -3041,6 +3100,36 @@
         renderFeedChart();
         renderParticularitiesChart();
         renderScoreChart();
+      }
+
+      function renderAiAnalysis() {
+        var metaEl = document.getElementById('aiAnalysisMeta');
+        var textEl = document.getElementById('aiAnalysisText');
+        if (!metaEl || !textEl) return;
+
+        if (state.isLoadingData) {
+          metaEl.textContent = 'Gegevens laden...';
+          textEl.innerHTML = '<span style="color:var(--text-soft);">Verbinden met de database...</span>';
+          return;
+        }
+
+        var ai = state.aiAnalysis;
+        if (!ai || !ai.text) {
+          metaEl.textContent = 'Nog geen analyse beschikbaar';
+          textEl.innerHTML = '<span style="color:var(--text-soft);">Zodra het Google Apps Script (maakDagelijkseAiAnalyse) heeft gedraaid, verschijnt de samenvatting hier automatisch.</span>';
+          return;
+        }
+
+        var whenParts = [];
+        if (ai.date) whenParts.push(formatDutchDate(ai.date) + ' (' + ai.date + ')');
+        if (ai.time) whenParts.push('om ' + ai.time);
+        metaEl.textContent = whenParts.length > 0 ? ('Laatst bijgewerkt: ' + whenParts.join(' ')) : 'Dagelijkse samenvatting';
+
+        // Veilig escapen en eenvoudige markdown (**vet** en nieuwe regels) netjes tonen
+        var safeHtml = escapeHtml(ai.text)
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n/g, '<br>');
+        textEl.innerHTML = safeHtml;
       }
 
       function renderWeightChart() {
@@ -4158,6 +4247,18 @@
             : [];
           renderAll();
           checkDailyScorePrompt();
+        },
+        applyCloudAiAnalysis: function (data) {
+          if (!data || typeof data !== 'object' || !data.text) {
+            state.aiAnalysis = null;
+          } else {
+            state.aiAnalysis = {
+              date: normalizeDateStr(data.date) || String(data.date || ''),
+              time: data.time ? normalizeTimeStr(data.time) : '',
+              text: String(data.text)
+            };
+          }
+          renderAiAnalysis();
         }
       };
 
@@ -4204,6 +4305,7 @@
     let feedingsCol = null;
     let weightsCol = null;
     let scoresCol = null;
+    let aiAnalysisRef = null;
     let unsubscribers = [];
     let isInitializing = false;
     let activeConfigSource = 'onbekend';
@@ -4417,6 +4519,7 @@
         feedingsCol = collection(db, 'artifacts', appId, 'public', 'data', 'feedings');
         weightsCol = collection(db, 'artifacts', appId, 'public', 'data', 'weights');
         scoresCol = collection(db, 'artifacts', appId, 'public', 'data', 'scores');
+        aiAnalysisRef = doc(db, 'artifacts', appId, 'public', 'data', 'ai_analysis', 'daily');
 
         await seedFirestoreIfEmpty();
 
@@ -4525,6 +4628,18 @@
             console.error('Fout bij ophalen scores:', err);
             scoresLoaded = true;
             markReadyIfSynced();
+          }
+        ));
+
+        unsubscribers.push(onSnapshot(
+          aiAnalysisRef,
+          (snap) => {
+            if (bridge) {
+              bridge.applyCloudAiAnalysis(snap.exists() ? snap.data() : null);
+            }
+          },
+          (err) => {
+            console.error('Fout bij ophalen AI-analyse:', err);
           }
         ));
       } catch (err) {
