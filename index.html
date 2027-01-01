@@ -3548,17 +3548,18 @@
         var gridSvg = '';
         for (var gv = 0; gv <= 5; gv++) {
           var gy = yFor(gv);
-          gridSvg += '<line x1="0" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--border-soft)" stroke-width="1" />';
-          yAxisSvg += '<text x="' + (yAxisW - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
+          gridSvg += '<line x1="0" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="var(--border-soft)" stroke-width="1" />';
+          yAxisSvg += '<text x="' + (yAxisW - 6) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="10" fill="var(--text-soft)">' + gv + '</text>';
         }
 
+        var baselineY = yFor(0);
         var slotW = plotW / scores.length;
         var barW = Math.min(28, slotW * 0.6);
         var barsSvg = scores.map(function (s, i) {
           var cx = padL + slotW * i + slotW / 2;
           var x = cx - barW / 2;
           var y = yFor(s.score);
-          var h = Math.max(2, padT + plotH - y);
+          var h = Math.max(0, baselineY - y);
           return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="var(--amber-solid)" opacity="0.92" />' +
                  '<text x="' + cx.toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text-main)">' + s.score + '★</text>' +
                  '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="9.5" fill="var(--text-soft)">' + escapeHtml(formatShortDate(s.date)) + '</text>';
